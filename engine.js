@@ -141,7 +141,7 @@ GAMES.bison = SLOT.prepare({
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 5, payScale: 0.27, payScaleFree: 0.27, goldP: 0.22, odds: [21, 23], hotP: 1 / 70, buyX: 50,
+  retrig2: 5, payScale: 0.27, payScaleFree: 0.27, goldP: 0.22, odds: [20, 29], hotP: 1 / 70, missP: .5, missFree: .6, buyX: 50,
   headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
   freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: i % 2 ? 1 : 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
@@ -172,7 +172,7 @@ GAMES.dragon = SLOT.prepare({
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4 },
   ],
-  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, odds: [25, 21], buyX: 50, hotP: 1 / 70,
+  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, odds: [25, 28], buyX: 50, hotP: 1 / 70, missP: .3, missFree: .6,
   freeReels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
@@ -215,7 +215,7 @@ GAMES.tycoon = SLOT.prepare({
   ],
   lines: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1],
   [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [0, 2, 2, 2, 0]],
-  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 0.95, retrig2: 2, retrig3: 5, odds: [22, 17], buyX: 50, hotP: 1 / 70, boardScale: 0.65, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
+  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 0.95, retrig2: 2, retrig3: 5, odds: [22, 17], buyX: 50, hotP: 1 / 70, missP: .4, missFree: .6, boardScale: 0.65, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
   // board: 24 spaces clockwise from START (index 0 = bottom-right corner in UI)
   board: [
     { t: 'start' }, { t: 'prop', v: 2, c: '#8B4513', n: '골목' }, { t: 'prop', v: 2, c: '#8B4513', n: '시장' }, { t: 'free', v: 3 }, { t: 'prop', v: 3, c: '#4FC3F7', n: '공원' }, { t: 'prop', v: 3, c: '#4FC3F7', n: '호수' },
@@ -235,7 +235,21 @@ const LOGIC = {
       const s = SLOT.spinGrid(g, false), r = LOGIC.evaluate(g, s.grid, {}), x = r.credits / g.base;
       if (x >= 10 && x <= 80 && r.scat.length < 3) return s;
     }
-    return SLOT.spinGrid(g, false);
+    return LOGIC.thin(g, () => SLOT.spinGrid(g, false), g.missP, {});
+  },
+  // 프리게임 한 판
+  rollFree(g, conv) {
+    return LOGIC.thin(g, () => SLOT.spinGrid(g, true, conv), g.missFree, { free: true, choice: { mults: [1] } });
+  },
+  // 당첨 횟수 줄이기: 당첨된 판 중 p 비율을 꽝으로 다시 뽑음. 보너스 그림 수와 황금 소 수는 그대로 지켜서 진입·추가 횟수는 안 바뀜
+  thin(g, roll, p, ctx) {
+    const s = roll(); if (!p) return s;
+    const r = LOGIC.evaluate(g, s.grid, ctx); if (!r.credits || SLOT.rnd() >= p) return s;
+    for (let i = 0; i < 3000; i++) {
+      const t = roll(); if (t.golds.length !== s.golds.length || SLOT.countSym(t.grid, g.scatter).length !== r.scat.length) continue;
+      if (!LOGIC.evaluate(g, t.grid, ctx).credits) return t;
+    }
+    return s;
   },
   // evaluate a finished grid -> wins / feature info. ctx: {free, fs:{...}}
   evaluate(g, grid, ctx = {}) {
@@ -319,17 +333,17 @@ function simulate(id, spins = 200000) {
     const n = r.scat.length;
     if (id === 'bison' && g.fsAward[n]) {
       feats++; let left = g.fsAward[n], hd = 0; const conv = [];
-      while (left > 0) { left--; const s = SLOT.spinGrid(g, true, conv); const rr = LOGIC.evaluate(g, s.grid, { free: true, conv: conv.length }); hd += s.golds.length; g.headSteps.forEach(([k, a]) => { if (hd >= k && !conv.includes(a)) conv.push(a); }); fw += rr.credits + (rr.scatterX || 0) * g.base; const m = rr.scat.length; if (m >= 3) left += g.fsAward[m]; else if (m === 2) left += g.retrig2; }
+      while (left > 0) { left--; const s = LOGIC.rollFree(g, conv); const rr = LOGIC.evaluate(g, s.grid, { free: true, conv: conv.length }); hd += s.golds.length; g.headSteps.forEach(([k, a]) => { if (hd >= k && !conv.includes(a)) conv.push(a); }); fw += rr.credits + (rr.scatterX || 0) * g.base; const m = rr.scat.length; if (m >= 3) left += g.fsAward[m]; else if (m === 2) left += g.retrig2; }
     }
     if (id === 'dragon' && n >= 3) {
       feats++; const ch = SLOT.pick(g.choices); let left = ch.spins;
-      while (left > 0) { left--; const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true, choice: ch }); fw += rr.credits + (rr.scatterX || 0) * g.base; if (rr.scat.length >= 3) left += ch.spins; else if (rr.scat.length === 2) left += g.retrig2; }
+      while (left > 0) { left--; const s = LOGIC.rollFree(g); const rr = LOGIC.evaluate(g, s.grid, { free: true, choice: ch }); fw += rr.credits + (rr.scatterX || 0) * g.base; if (rr.scat.length >= 3) left += ch.spins; else if (rr.scat.length === 2) left += g.retrig2; }
     }
     if (id === 'tycoon' && n >= 3) {
       feats++; const b = LOGIC.boardInit(g, n);
       while (b.rolls > 0) LOGIC.boardRoll(g, b);
       fw += b.total * b.mult * g.base * (g.boardScale || 1);
-      for (let k = 0; k < b.free; k++) { const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits; const m = rr.scat.length; if (m >= 3) b.free += g.retrig3; else if (m === 2) b.free += g.retrig2; }
+      for (let k = 0; k < b.free; k++) { const s = LOGIC.rollFree(g); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits; const m = rr.scat.length; if (m >= 3) b.free += g.retrig3; else if (m === 2) b.free += g.retrig2; }
     }
     if (w + fw > 0) hits++;
     if (w + fw >= 10 * g.base) big++; if (w + fw >= 50 * g.base) huge++;

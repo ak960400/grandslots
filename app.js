@@ -768,7 +768,7 @@ function updateHeads() {
   headsEl().querySelectorAll('.hd').forEach((d, i) => {
     const k = G.g.headSteps[i][0], n = Math.min(h, k), done = G.fs.conv.includes(d.dataset.a);
     d.classList.toggle('done', done); d.classList.toggle('next', !done && next); if (!done) next = false;
-    d.querySelectorAll('.pips i').forEach((x, q) => x.classList.toggle('on', q < n)); d.querySelector('.hn').textContent = `${n}/${k}`;
+    d.querySelectorAll('.pips i').forEach((x, q) => x.classList.toggle('on', q < n)); d.querySelector('.hn').textContent = done ? '들소!' : `${k - n}개 남음`;
   });
 }
 function flyHead(c, r, el) { // 릴의 황금 소가 동물 칸으로 날아감
@@ -860,7 +860,7 @@ async function doSpin() {
   } else { G.fs.left--; G.fs.done++; }
   stopCycle(); G.busy = true; G.spinning = true; G.hl = null; G.glow = null; G.badges = null; G.override = null; G.expandShow = null; G.lineShow = null;
   setSpinBtn(); updateMeters(); AU.click();
-  const { stops, grid, golds } = free ? SLOT.spinGrid(g, true, G.fs.conv) : LOGIC.rollBase(g);
+  const { stops, grid, golds } = free ? LOGIC.rollFree(g, G.fs.conv) : LOGIC.rollBase(g);
   msg(free ? '' : g.mega ? `이번 판 ${fmtC(grid.reduce((a, col) => a * col.length, 1))} WAYS` : '행운을 빕니다!');
   G.golds = new Set(golds.map(p => p.join(',')));
   const ev = LOGIC.evaluate(g, grid, { free, choice: free && G.fs.choice, conv: free && G.fs.conv.length });
@@ -1229,16 +1229,39 @@ function openDenom() {
   d.onclick = (e) => { const b = e.target.closest('.dchip'); if (b) { G.di = +b.dataset.i; store.setBet(G.g.id, { d: G.di, m: G.mi }); buildBetButtons(); updateMeters(); AU.coin(); } closeOv(d); };
 }
 function openPaytable() {
-  AU.click(); const g = G.g, c = G.fs ? G.fs.cur : cur(), unit = c.denom * c.mult, baseBet = g.base * unit;
-  const ways = g.eval === 'ways';
-  const rows = g.paySyms.map(s => `<div><img src="${pic(g.sym[s])}"><span>${[5, 4, 3].map(n => `${n} - ${fmt$(g.sym[s].pay[n] * (g.payScale || 1) * unit)}`).join('<br>')}</span></div>`).join('');
-  const rules = {
-    bison: `<ul><li>릴 5개, 돌릴 때마다 세로 칸이 3~8칸으로 바뀌어요. 칸이 많을수록 이기는 길(WAYS)이 243개에서 최대 32,768개까지 늘어나요. 왼쪽 릴부터 이어지는 같은 그림이면 줄 위치와 상관없이 당첨. 금액은 WAY당 배당 × WAY 수.</li><li>WILD(석양)는 2·3·4번 릴에만 나오고 BONUS를 뺀 모든 그림을 대신해요.</li><li>BONUS 금화 3/4/5개 = 프리게임 8/15/20회 + 베팅의 2/10/20배.</li><li>프리게임 중 WILD는 ×2 또는 ×3 배수가 붙고, 한 WAY에 WILD가 여러 개면 배수끼리 곱해져요 (×3×3 = ×9).</li><li>프리게임 중 금화 2개 = +${g.retrig2}회, 3개 이상 = 다시 8/15/20회 추가.</li><li>프리게임 중 황금 소를 모으면 4마리 독수리, 7마리 퓨마, 13마리 늑대, 15마리 엘크가 들소로 바뀌어요. 와일드는 항상 ×2 또는 ×3이에요.</li></ul>`,
-    dragon: `<ul><li>5×3 릴, 243 WAYS.</li><li>용이 만능 그림이에요. 2·3·4번 릴에만 나오고 BONUS를 뺀 모든 그림을 대신해요.</li><li>BONUS 징 3개 이상 = 베팅의 2/10/50배 + 다섯 용 중 하나를 골라 프리게임.</li><li>황룡 25회 ×2/3/5 · 청룡 15회 ×3/5/8 · 적룡 10회 ×5/8/10 · 녹룡 8회 ×8/10/15 · 자룡 5회 ×10/15/30. 프리게임에서는 고른 색깔의 용이 나오고, 그 용이 당첨에 끼면 그 판 전체 당첨금에 배수를 한 번 곱해요(용이 여러 개여도 한 번만).</li><li>프리게임 중 징 2개 = +${g.retrig2}회, 3개 = 고른 횟수만큼 다시 추가.</li></ul>`,
-    tycoon: `<ul><li>5×3 릴, 20 LINES. 금액은 라인 베팅(${fmt$(unit)}) × 배당.</li><li>WILD(금고)는 2~5번 릴에 나와요.</li><li>BONUS 주사위 3/4/5개 = 베팅의 2/5/20배 + 보드 보너스 주사위 4/5/6회.</li><li>보드: 땅을 밟으면 상금, 같은 땅을 다시 밟으면 집(2배)→호텔(3배). START 통과 +5배, 찬스 칸은 주사위+1 / 배수×2 / 상금 / 프리게임+5.</li><li>FREE 칸에서 모은 프리게임은 보드가 끝나면 진행되고, 이때 WILD가 나오면 릴 전체가 WILD로 확장돼요. 프리게임 중 주사위 2개 = +${g.retrig2}회, 3개 이상 = +${g.retrig3}회.</li></ul>`,
-  }[g.id];
-  const d = overlay(`<div class="sheet"><button class="closeX">✕</button><h2>${g.title} · 배당표</h2><p style="text-align:center">현재 베팅 ${fmt$(c.bet)} (${fmtC(c.credits)} 크레딧 × ${fmtDen(c.denom)}) 기준${ways ? ' · WAY당 금액' : ' · 라인당 금액'}</p>
-   <div class="pt">${rows}</div><h3>규칙</h3>${rules}<h3>당첨 연출</h3><p>베팅의 10배 이상 BIG WIN · 25배 MEGA WIN · 50배 EPIC WIN · 100배 LEGENDARY</p></div>`);
+  AU.click(); const g = G.g, c = G.fs ? G.fs.cur : cur(), unit = c.denom * c.mult, bet = g.base * unit, ways = g.eval === 'ways', X = n => fmt$(r2(n * bet));
+  const im = s => `<img src="${pic(g.sym[s])}">`, nm = s => g.sym[s].name || ({ T: '10', N: '9' }[s] || s);
+  const tb = (head, rows) => `<div class="tw"><table class="ptb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const pay = (s, n) => { const v = g.sym[s].pay[n] * (g.payScale || 1); return `<b>${fmt$(r2(v * unit))}</b><small>베팅의 ${+(v / g.base).toFixed(2)}배</small>`; };
+  const main = tb(['그림', '이름', '3개 맞으면', '4개 맞으면', '5개 맞으면'], g.paySyms.map(s => [im(s), nm(s), pay(s, 3), pay(s, 4), pay(s, 5)]));
+  const how = ways
+    ? `<ul><li><b>맨 왼쪽 릴부터 이어서</b> 같은 그림이 나오면 당첨이에요. 3개는 1~3번 릴, 4개는 1~4번 릴, 5개는 다섯 릴 전부예요. 위아래 위치는 상관없어요.</li><li>한 릴에 같은 그림이 여러 개면 길이 늘어요. 예) 1번 릴 1개 × 2번 릴 2개 × 3번 릴 1개 = 2길 → 표의 금액 × 2.</li>${g.id === 'bison' ? '<li>돌릴 때마다 릴마다 세로 칸이 <b>3~8칸</b>으로 바뀌어요. 칸이 많을수록 길이 늘어서 최소 243길, 최대 <b>32,768길</b>이에요.</li>' : ''}</ul>`
+    : `<ul><li>정해진 <b>20개 줄</b> 위에서 <b>맨 왼쪽 릴부터 이어서</b> 같은 그림이 나오면 당첨이에요. 3개는 1~3번 릴, 4개는 1~4번 릴, 5개는 다섯 릴 전부예요.</li><li>여러 줄이 맞으면 금액을 모두 더해요.</li></ul>`;
+  const sc = n => `<b>${X(g.scatterPay[n])}</b><small>베팅의 ${g.scatterPay[n]}배</small>`, price = r2(bet * g.buyX);
+  const body = {
+    bison: () => `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '와일드(석양). 2·3·4번 릴에만 나와요. 금화를 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 금화. 어느 자리든 3개 이상이면 보너스(프리게임)로 들어가요.']])}
+      <h3>보너스 들어가기</h3>${tb(['금화', '프리게임 횟수', '바로 받는 상금'], [3, 4, 5].map(n => [n + '개', `<b>${g.fsAward[n]}회</b>`, sc(n)]))}
+      <h3>보너스 중에 더 늘어나는 횟수</h3>${tb(['보너스 중 금화', '추가 횟수'], [['2개', `<b>+${g.retrig2}회</b>`], ...[3, 4, 5].map(n => [n + '개', `<b>+${g.fsAward[n]}회</b>`])])}
+      <h3>보너스 와일드 배수</h3><ul><li>보너스에서 나오는 와일드는 <b>항상 ×2 아니면 ×3</b>이에요.</li><li>한 당첨에 와일드가 여러 개면 서로 곱해요. 예) ×2와 ×3 = ×6, 최대 ×3×3×3 = <b>×27</b>.</li></ul>
+      <h3>황금 소 모으기</h3><p>보너스 중에 황금 소가 나오면 옆의 동물 칸이 채워지고, 다 차면 그 동물이 보너스가 끝날 때까지 전부 들소로 나와요.</p>${tb(['모은 황금 소', '들소로 바뀌는 동물'], g.headSteps.map(([k, a]) => [`<b>${k}마리</b>`, `${im(a)} ${nm(a)} → ${im('BI')} 들소`]))}`,
+    dragon: () => `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '용 = 와일드. 2·3·4번 릴에만 나와요. 징을 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 징. 어느 자리든 3개 이상이면 용을 고르고 프리게임으로 들어가요.']])}
+      <h3>보너스 들어가기</h3>${tb(['징', '바로 받는 상금', '보너스'], [3, 4, 5].map(n => [n + '개', sc(n), '용 고르기 → 프리게임']))}
+      <h3>용마다 다른 횟수와 배수</h3>${tb(['용', '프리게임 횟수', '배수(셋 중 하나)'], g.choices.map(h => [`<img src="${pic(h)}"> ${h.ko}`, `<b>${h.spins}회</b>`, `<b>×${h.mults.join(' · ×')}</b>`]).concat([['❓ 미스터리', '<b>5~25회</b> 중 랜덤', `×${MYS_MULTS.join(' · ×')} 중 <b>세 개 랜덤</b>`]]))}
+      <ul><li>고른 용이 당첨에 끼면 <b>그 판 전체 당첨금에 배수를 한 번</b> 곱해요. 용이 여러 개여도 한 번만이에요.</li><li>예) 그 판 당첨금 $100에 ×8이면 $800.</li></ul>
+      <h3>보너스 중에 더 늘어나는 횟수</h3>${tb(['보너스 중 징', '추가 횟수'], [['2개', `<b>+${g.retrig2}회</b>`], ['3개 이상', '<b>고른 용의 횟수만큼 다시</b> (예: 적룡이면 +10회)']])}`,
+    tycoon: () => { const q = g.boardScale, V = v => `<b>${X(v * q)}</b>`; return `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '와일드(금고). 2·3·4·5번 릴에 나와요. 주사위를 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 주사위. 어느 자리든 3개 이상이면 보드 보너스로 들어가요.']])}
+      <h3>보너스 들어가기</h3>${tb(['주사위 그림', '보드에서 굴리는 횟수', '바로 받는 상금'], [3, 4, 5].map(n => [n + '개', `<b>${g.rollsAward[n]}번</b>`, sc(n)]))}
+      <h3>땅 상금</h3>${tb(['땅', '처음 밟으면', '두 번째(집)', '세 번째부터(호텔)'], g.board.filter(x => x.t === 'prop').map(x => [x.n, V(x.v), V(x.v * 2), V(x.v * 3)]))}
+      <h3>다른 칸</h3>${tb(['칸', '받는 것'], [['START 지나가거나 도착', V(g.passStart)], ['현금 칸', V(g.board.find(x => x.t === 'cash').v)], ['FREE 칸', '프리게임 <b>+3회</b>'], ['주차장', '프리게임 <b>+5회</b>'], ['찬스 칸', `넷 중 하나: 주사위 +1번 · 보드 상금 ×2(최대 ×8) · ${V(5)} · 프리게임 +5회`], ['감옥으로', '감옥 칸으로 이동(상금 없음)']])}
+      <h3>보드에서 모은 프리게임</h3><ul><li>보드가 끝나면 모은 횟수만큼 돌려요. 와일드가 나오면 <b>그 릴 전체가 와일드</b>로 덮여요.</li><li>프리게임 중 주사위 그림 2개 = <b>+${g.retrig2}회</b>, 3개 이상 = <b>+${g.retrig3}회</b>.</li></ul>`; },
+  }[g.id]();
+  const buy = { bison: () => `금화 3개로 들어간 것과 똑같이 <b>프리게임 ${g.fsAward[3]}회</b>로 시작해요.`, dragon: () => '바로 <b>용 고르기</b>로 가고, 고른 용의 횟수만큼 프리게임을 돌려요.', tycoon: () => `바로 <b>보드 보너스 ${g.rollsAward[3]}번 굴리기</b>로 가요.` }[g.id]();
+  const d = overlay(`<div class="sheet"><button class="closeX">✕</button><h2>${g.title} · 배당표</h2><p style="text-align:center">지금 베팅 <b>${fmt$(c.bet)}</b> 기준 금액이에요. 베팅을 바꾸면 금액도 같이 바뀌어요.</p>
+   <h3>그림별 당첨금${ways ? ' (한 길당)' : ' (한 줄당)'}</h3>${main}${how}${body}
+   <h3>BONUS 바로 사기</h3>${tb(['가격', '사면 어떻게 되나'], [[`<b>${fmt$(price)}</b><small>베팅의 ${g.buyX}배</small>`, buy]])}<ul><li>보너스 그림이 나오기를 기다리지 않고 돈을 내고 바로 들어가는 거예요.</li><li>보너스 그림으로 바로 받는 상금은 없어요. 낸 돈보다 적게 딸 수도 있어요.</li></ul>
+   <h3>나올 확률 (평균)</h3>${tb(['무엇', '얼마나 자주'], [['보너스 들어가기', `약 <b>${g.odds[0]}판</b>에 한 번`], ['베팅의 10배 이상 따기', `약 <b>${g.odds[1]}판</b>에 한 번`]])}
+   <h3>큰 당첨 이름</h3>${tb(['이름', '당첨금'], [['BIG WIN', 10], ['HUGE WIN', 25], ['MASSIVE WIN', 50], ['STUNNING WIN', 100]].map(([a, m]) => [a, `베팅의 ${m}배 이상 (${X(m)}부터)`]))}
+   <h3>돈</h3><ul><li>게임을 나갔다 와도 돈은 그대로예요. 돈이 떨어지면 바로 $10,000가 채워져요.</li><li>스핀을 누르면 천천히 돌고, STOP을 누르면 바로 멈춰요.</li><li>보너스도 버튼을 눌러 한 판씩 돌려요. AUTO를 켜면 저절로 돌고, 도는 중에 STOP을 누르면 오토도 꺼지고 거기서 멈춰요.</li></ul></div>`);
   d.querySelector('.closeX').onclick = () => closeOv(d);
 }
 function openMenu() {
@@ -1267,7 +1290,9 @@ function goFull() {
 }
 
 // ---------------- wiring ----------------
-$('#bSpin').addEventListener('pointerdown', e => { e.preventDefault(); doSpin(); });
+// 오토 중에 STOP을 누르면 릴도 멈추고 오토도 꺼짐(더 돌지 않음)
+function tapSpin() { if (G.auto) { setAuto(false); if (G.spinning) slam(); else if (G.busy && G.skip) G.skip(); return; } doSpin(); }
+$('#bSpin').addEventListener('pointerdown', e => { e.preventDefault(); tapSpin(); });
 $('#bAuto').onclick = () => { AU.click(); setAuto(!G.auto); };
 $('#bDenom').onclick = openDenom;
 $('#bBuy').onclick = openBuy;
@@ -1275,7 +1300,7 @@ $('#bInfo').onclick = openPaytable;
 $('#bMenu').onclick = openMenu;
 $('#bLobby').onclick = () => { if (G.busy || G.fs) { toast('게임이 끝난 뒤에 로비로 갈 수 있어요'); return; } AU.click(); setAuto(false); showLobby(); };
 $('#fsBtn').onclick = goFull;
-addEventListener('keydown', e => { if (e.code === 'Space' && G.g && !$('#game').classList.contains('hidden') && !$('#overlay').children.length) { e.preventDefault(); doSpin(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && G.g && !$('#game').classList.contains('hidden') && !$('#overlay').children.length) { e.preventDefault(); tapSpin(); } });
 addEventListener('resize', () => setTimeout(fit, 60));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { AU.spinEnd(); AU.suspend(true); } else AU.suspend(false); });
 
