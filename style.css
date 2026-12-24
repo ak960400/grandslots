@@ -339,6 +339,28 @@ body.portrait #fsTop .pl.tot{min-width:calc(340px*var(--k))}
 body.portrait .dchoice .chRow{flex-wrap:wrap}
 .ch-b_dred{border-color:#ff4a3a!important}.ch-b_dblue{border-color:#4a9aff!important}.ch-b_dgreen{border-color:#3aff7a!important}.ch-b_dpurple{border-color:#c46aff!important}.ch-b_dyellow{border-color:#ffd23a!important}
 .ch.sel img{animation:chGlow .5s ease-in-out infinite alternate}
+/* 미스터리 카드 */
+.ch-mystery{background:conic-gradient(from 0deg,#ff3a3a,#ffd23a,#3aff7a,#3a9aff,#c46aff,#ff3a3a)!important;border-color:#fff!important;position:relative}
+.ch-mystery::before{content:'';position:absolute;inset:4px;border-radius:18px;background:linear-gradient(#1a0a3a,#05020f)}
+.ch-mystery>*{position:relative}
+.ch-mystery .qm{height:200px;line-height:200px;font-family:'Russo One';font-size:170px;background:linear-gradient(#fff,#ffd23a 50%,#ff7a00);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #c46aff);animation:qmPulse .8s ease-in-out infinite alternate}
+@keyframes qmPulse{to{transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 0 30px #ffd23a)}}
+/* 용 진입 연출 */
+.dEnterWrap{background:radial-gradient(ellipse at 50% 40%,rgba(40,10,60,.75),rgba(0,0,0,.92))}
+.dEnter{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;z-index:2}
+.deImg img{width:min(420px,40vh);height:min(420px,40vh);filter:drop-shadow(0 0 40px var(--dc)) drop-shadow(0 10px 20px #000);animation:deIn .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes deIn{from{transform:scale(.15) rotate(-25deg);opacity:0}}
+.dEnter.mys .deImg img{filter:brightness(0) drop-shadow(0 0 30px #fff);animation:deShake .12s linear infinite}
+@keyframes deShake{50%{transform:translateX(6px) rotate(2deg)}}
+.dEnter.done .deImg img{animation:deRoar .6s ease-in-out infinite alternate}
+@keyframes deRoar{to{transform:scale(1.07);filter:drop-shadow(0 0 70px var(--dc)) brightness(1.2)}}
+.deName{font-family:'Black Han Sans';font-size:76px;color:#fff;text-shadow:0 0 24px var(--dc),0 5px 0 #000;margin-top:4px}
+.deSp{font-family:'Russo One';font-size:44px;color:#ffe9a8;text-shadow:0 3px 0 #000}
+.deSp b{display:inline-block;min-width:1.6em;font-family:'Orbitron';font-size:90px;color:#fff6c0;text-shadow:0 0 24px var(--dc),0 5px 0 #000}
+.deMl{display:flex;gap:22px;margin-top:10px}
+.deMl span{display:inline-block;min-width:150px;padding:6px 18px;border-radius:16px;font-family:'Orbitron';font-weight:900;font-size:56px;color:#2a0a00;background:linear-gradient(#fff6c0,#ffc21a 55%,#c27a00);box-shadow:0 0 0 3px #fff3,0 0 26px var(--dc)}
+.land{animation:landPop .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes landPop{from{transform:scale(1.5)}}
 @keyframes chGlow{to{filter:drop-shadow(0 0 30px #fff) brightness(1.4)}}
 /* coloured mist swirl when the free games start */
 .mistFx{position:absolute;inset:0;z-index:55;pointer-events:none!important;background:radial-gradient(circle at 50% 50%,transparent 0,var(--mc) 30%,transparent 60%),conic-gradient(from 0deg,var(--mc),transparent,var(--mc),transparent,var(--mc));mix-blend-mode:screen;animation:mistA 1.9s ease-in-out forwards}

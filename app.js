@@ -521,7 +521,7 @@ function openGame(id) {
   $('#backdrop').style.backgroundImage = bgUrl(bgs[0]);
   const old = $('#gameLogo'); const nl = logoEl({ bison: 'a_logo', dragon: 'b_logo', tycoon: 'c_logo' }[id], g.title, '', id === 'tycoon' ? 'tycoon' : ''); nl.id = 'gameLogo'; old.replaceWith(nl);
   G.reels = g.strips.map((st, c) => ({ strip: st, pos: -Math.floor(Math.random() * st.length), phase: 'stopped', vel: 0 }));
-  G.hl = G.glow = G.badges = G.override = null; G.expandShow = null; G.lineShow = null; G.anticCol = -1; G.fs = null; G.auto = false; G.fsHold = false; G.fsWait = false;
+  G.hl = G.glow = G.badges = G.override = null; G.expandShow = null; G.lineShow = null; G.anticCol = -1; G.fs = null; G.auto = false; G.fsWait = false;
   $('#bAuto').classList.remove('on'); $('#fsMeter').classList.add('hidden');
   if (G.mi >= MULTS().length) G.mi = 0;
   buildBetButtons(); updateMeters(); setWin(0); msg(idleMsg()); AU.music(id);
@@ -633,7 +633,7 @@ function msg(t, flash) { const m = $('#msg'); m.textContent = t; if (flash) { m.
 function toast(t, ms = 1600) { const e = $('#toast'); e.innerHTML = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 function setSpinBtn() {
   const b = $('#bSpin'), t = $('#spinTxt'); b.classList.toggle('stop', G.spinning); b.classList.toggle('free', !!G.fs && !G.spinning);
-  t.textContent = G.spinning ? 'STOP' : G.fs ? (G.fsHold ? '▶ GO' : 'FREE') : 'SPIN';
+  t.textContent = G.spinning ? 'STOP' : G.fs ? 'FREE' : 'SPIN';
 }
 
 // ---------------- reel render loop ----------------
@@ -880,12 +880,10 @@ function openBuy() {
 // ---------------- main spin flow ----------------
 async function doSpin() {
   AU.init();
-  // 프리게임 중: 돌 때·당첨 연출·다음 판 대기 중에 누르면 멈추고 쉼, 쉬는 중에 누르면 이어서 자동 진행
-  if (G.fs && (G.spinning || G.busy || G.fsWait)) { G.fsHold = true; msg('일시 정지 · 버튼을 누르면 이어서 돌아요'); setSpinBtn(); }
+  // 프리게임도 일반 게임과 똑같이: 한 번 누르면 천천히, 돌 때 한 번 더 누르면 바로 멈춤, 오토면 저절로
   if (G.spinning) { slam(); return; }
   if (G.busy) { if (G.skip) G.skip(); return; }
   if (G.fsWait) return;
-  if (G.fs) G.fsHold = false;
   const g = G.g; const free = !!G.fs;
   let c = free ? G.fs.cur : cur();
   if (!free) {
@@ -918,8 +916,11 @@ async function present(ev, free, c) {
   if (free && g.id === 'dragon' && ev.extra.mult) { // 배수는 화면 가운데 하나만: 합계 × 배수
     const m = ev.extra.mult, R = G.reelRect; G.hl = new Set(); ev.wins.forEach(w => w.cells.forEach(([cc, r]) => G.hl.add(cc + ',' + r)));
     for (const [cc, r] of SLOT.countSym(curGrid, 'W')) { const p = cellCenter(cc, r); FX.sparkle(p.x, p.y, 24, '255,120,80'); }
-    const e = document.createElement('div'); e.className = 'midWin mw-dragon'; e.innerHTML = `<b style="font-size:110px">×${m}</b><span>${fmt$(r2(ev.credits / m * unit))} × ${m} = ${fmt$(r2(ev.credits * unit))}</span>`;
-    e.style.left = (R.x + R.w / 2) + 'px'; e.style.top = (R.y + R.h / 2) + 'px'; $('#overlay').appendChild(e); AU.badge(); AU.thud(); shakeStage(1, 350);
+    const e = document.createElement('div'); e.className = 'midWin mw-dragon'; e.innerHTML = `<b style="font-size:110px">×?</b><span style="visibility:hidden">${fmt$(r2(ev.credits / m * unit))} × ${m} = ${fmt$(r2(ev.credits * unit))}</span>`;
+    e.style.left = (R.x + R.w / 2) + 'px'; e.style.top = (R.y + R.h / 2) + 'px'; $('#overlay').appendChild(e);
+    // 이 용의 배수들 중에서 빙글빙글 돌다가 멈춤
+    await rollNum(e.querySelector('b'), G.fs.choice.mults.map(x => '×' + x), '×' + m, 1100);
+    e.querySelector('span').style.visibility = ''; AU.thud(); shakeStage(1, 350);
     await sleep(1500); e.classList.add('out'); setTimeout(() => e.remove(), 400);
   }
   if (free && g.id === 'tycoon' && ev.extra.expanded.some(Boolean)) {
@@ -1003,12 +1004,11 @@ async function afterSpin(ev, free, c, win) {
   if (G.fs) {
     updateMeters();
     if (G.fs.left > 0) {
-      if (!G.fsHold) { G.fsWait = true; await sleep(win > 0 ? 900 : 450); G.fsWait = false; }
-      if (G.g !== g) return;
-      if (G.fsHold) { setSpinBtn(); msg('일시 정지 · 버튼을 누르면 이어서 돌아요'); return; }
-      doSpin(); return;
+      setSpinBtn();
+      if (G.auto) { G.fsWait = true; await sleep(win > 0 ? 900 : 450); G.fsWait = false; if (G.g === g && G.auto && G.fs && !G.busy) doSpin(); }
+      else msg(`FREE GAMES 남은 ${G.fs.left}회 · 버튼을 눌러 돌리세요`);
+      return;
     }
-    G.fsHold = false;
     await endFS();
   }
   if (autoRefill(minBet(g))) updateMeters();
@@ -1103,14 +1103,57 @@ async function endFS() {
 function dragonChoice() {
   return new Promise(res => {
     const g = G.g; AU.feature();
-    const d = overlay(`<div class="chTitle">CHOOSE YOUR FEATURE<br>용을 선택하세요<br><small style="font-size:30px;font-family:'Black Han Sans'">많이 돌릴까, 크게 곱할까?</small></div><div class="chRow">${g.choices.map((ch, i) => `
-      <div class="ch ch-${ch.img}" data-i="${i}"><img src="${ASSETS[ch.img]}"><div class="sp">${ch.spins}<small>FREE GAMES · ${ch.ko}</small></div><div class="ml">×${ch.mults.join(' ×')}</div></div>`).join('')}</div>`, 'dchoice'); d.style.backgroundImage = bgUrl('d_bg');
+    const d = overlay(`<div class="chTitle">CHOOSE YOUR FEATURE<br>용을 선택하세요<br><small style="font-size:30px;font-family:'Black Han Sans'">많이 돌릴까, 크게 곱할까? 아니면 운에 맡길까?</small></div><div class="chRow">${g.choices.map((ch, i) => `
+      <div class="ch ch-${ch.img}" data-i="${i}"><img src="${ASSETS[ch.img]}"><div class="sp">${ch.spins}<small>FREE GAMES · ${ch.ko}</small></div><div class="ml">×${ch.mults.join(' ×')}</div></div>`).join('')}
+      <div class="ch ch-mystery" data-i="m"><div class="qm">?</div><div class="sp">5~25<small>FREE GAMES · 미스터리</small></div><div class="ml">×?? ×?? ×??</div></div></div>`, 'dchoice'); d.style.backgroundImage = bgUrl('d_bg');
     d.querySelectorAll('.ch').forEach(el => el.onclick = async () => {
       if (d.dataset.done) return; d.dataset.done = 1; AU.chime(); el.classList.add('sel');
-      const r = el.getBoundingClientRect(); FX.sparkle(SW / 2, SH / 2, 50);
-      await sleep(900); await closeOv(d); res(g.choices[+el.dataset.i]);
+      FX.sparkle(SW / 2, SH / 2, 50);
+      const mystery = el.dataset.i === 'm', ch = mystery ? mysteryChoice(g) : g.choices[+el.dataset.i];
+      await sleep(700); await closeOv(d); await dragonEnter(ch, mystery); res(ch);
     });
   });
+}
+// 미스터리 용: 색깔·횟수(5~25)·배수 세 개 모두 진짜 랜덤 (배당 맞추지 않음, 사장님 지시)
+const MYS_MULTS = [2, 3, 5, 8, 10, 15, 20, 30];
+function mysteryChoice(g) {
+  const base = g.choices[Math.floor(Math.random() * g.choices.length)], pool = MYS_MULTS.slice(), ms = [];
+  while (ms.length < 3) ms.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+  ms.sort((a, b) => a - b);
+  return { key: 'mystery', img: base.img, ko: '미스터리 ' + base.ko, spins: 5 + Math.floor(Math.random() * 21), mults: ms };
+}
+// 숫자가 빠르게 돌다가 점점 느려지며 멈춤
+async function rollNum(el, vals, final, ms = 1400) {
+  let t = 0, dl = 45;
+  while (t < ms) { el.textContent = vals[Math.floor(Math.random() * vals.length)]; AU.click(); await sleep(dl); t += dl; dl = Math.min(230, dl * 1.13); }
+  el.textContent = final; AU.badge(); el.classList.remove('land'); void el.offsetWidth; el.classList.add('land');
+}
+// 용을 고른 뒤 진입 연출
+async function dragonEnter(ch, mystery) {
+  const col = DCOL[ch.img] ? DCOL[ch.img][0] : '#ffd23a';
+  const d = overlay(`<div class="rays"></div><div class="dEnter" style="--dc:${col}">
+    <div class="deImg"><img src="${ASSETS[ch.img]}"></div>
+    <div class="deName">${mystery ? '미스터리' : ch.ko}</div>
+    <div class="deSp"><b>${mystery ? '?' : ch.spins}</b> FREE GAMES</div>
+    <div class="deMl">${ch.mults.map(m => `<span>${mystery ? '?' : '×' + m}</span>`).join('')}</div>
+    <div class="fHint">터치해서 시작</div></div>`, 'dEnterWrap');
+  const de = d.querySelector('.dEnter'), img = d.querySelector('.deImg img');
+  AU.feature(); flash(col, 600);
+  if (mystery) {
+    de.classList.add('mys'); const imgs = Object.keys(DCOL);
+    const cyc = setInterval(() => { img.src = ASSETS[imgs[Math.floor(Math.random() * imgs.length)]]; }, 110);
+    await sleep(500);
+    await rollNum(d.querySelector('.deSp b'), Array.from({ length: 21 }, (_, i) => i + 5), ch.spins, 1600);
+    FX.sparkle(SW / 2, SH * .55, 30); await sleep(250);
+    const sp = [...d.querySelectorAll('.deMl span')];
+    for (let i = 0; i < sp.length; i++) { await rollNum(sp[i], MYS_MULTS.map(m => '×' + m), '×' + ch.mults[i], 900 + i * 250); FX.sparkle(SW / 2, SH * .7, 20); await sleep(150); }
+    clearInterval(cyc); img.src = ASSETS[ch.img]; de.classList.remove('mys');
+    d.querySelector('.deName').textContent = ch.ko; AU.thud(); flash(col, 500); shakeStage(1, 400);
+  } else {
+    await sleep(350); AU.thud(); shakeStage(1, 400);
+  }
+  de.classList.add('done'); FX.burst(SW / 2, SH * .4, 70, 1300); FX.confetti(SW / 2, SH * .45, 80);
+  await sleep(500); await waitTap(d, mystery ? 2600 : 1800); await closeOv(d);
 }
 // ---- dragon: red envelope ----
 async function envFeature(mult, baseBet) {
