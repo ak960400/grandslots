@@ -856,7 +856,7 @@ async function doSpin() {
   stopCycle(); G.busy = true; G.spinning = true; G.hl = null; G.glow = null; G.badges = null; G.override = null; G.expandShow = null; G.lineShow = null;
   setSpinBtn(); updateMeters(); AU.click();
   msg(free ? `FREE GAME ${G.fs.done} / ${G.fs.done + G.fs.left}` : '행운을 빕니다!');
-  const { stops, grid, golds } = SLOT.spinGrid(g, free, free && G.fs.conv);
+  const { stops, grid, golds } = free ? SLOT.spinGrid(g, true, G.fs.conv) : LOGIC.rollBase(g);
   G.golds = new Set(golds.map(p => p.join(',')));
   const ev = LOGIC.evaluate(g, grid, { free, choice: free && G.fs.choice, conv: free && G.fs.conv.length });
   await spinReels(stops, grid);

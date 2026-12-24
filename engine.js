@@ -132,13 +132,13 @@ GAMES.bison = SLOT.prepare({
   },
   reels: [
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2, W: 3 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2, W: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 4, payScale: 0.61, goldP: 0.35, buyX: 40,
+  retrig2: 4, payScale: 0.57, goldP: 0.3, hotP: 1 / 130, buyX: 30,
   headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
   freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
@@ -165,12 +165,12 @@ GAMES.dragon = SLOT.prepare({
   },
   reels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, E: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, E: 2 },
   ],
-  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 1.33, retrig2: 2, buyX: 45,
+  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 1.22, retrig2: 2, buyX: 40, hotP: 1 / 130,
   freeReels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
@@ -207,14 +207,14 @@ GAMES.tycoon = SLOT.prepare({
   },
   reels: [
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3 },
-    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 2, W: 2 },
+    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 2, W: 2 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
   ],
   lines: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1],
   [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [0, 2, 2, 2, 0]],
-  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 1.2, retrig2: 2, retrig3: 5, buyX: 25, boardScale: 0.72, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
+  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 1.2, retrig2: 2, retrig3: 5, buyX: 25, hotP: 1 / 130, boardScale: 0.72, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
   // board: 24 spaces clockwise from START (index 0 = bottom-right corner in UI)
   board: [
     { t: 'start' }, { t: 'prop', v: 2, c: '#8B4513', n: '골목' }, { t: 'prop', v: 2, c: '#8B4513', n: '시장' }, { t: 'free', v: 3 }, { t: 'prop', v: 3, c: '#4FC3F7', n: '공원' }, { t: 'prop', v: 3, c: '#4FC3F7', n: '호수' },
@@ -228,6 +228,14 @@ GAMES.tycoon = SLOT.prepare({
 
 // ================= FEATURE LOGIC (pure) =================
 const LOGIC = {
+  // 일반 게임 한 판. hotP 확률로 '대박 판'(베팅의 10~80배)이 나올 때까지 다시 뽑음
+  rollBase(g) {
+    if (g.hotP && SLOT.rnd() < g.hotP) for (let i = 0; i < 6000; i++) {
+      const s = SLOT.spinGrid(g, false), r = LOGIC.evaluate(g, s.grid, {}), x = r.credits / g.base;
+      if (x >= 10 && x <= 80 && r.scat.length < 3 && !r.extra.env) return s;
+    }
+    return SLOT.spinGrid(g, false);
+  },
   // evaluate a finished grid -> wins / feature info. ctx: {free, fs:{...}}
   evaluate(g, grid, ctx = {}) {
     const res = { wins: [], credits: 0, scat: SLOT.countSym(grid, g.scatter), extra: {} };
@@ -300,10 +308,10 @@ const LOGIC = {
 
 // ================= SIMULATOR =================
 function simulate(id, spins = 200000) {
-  const g = GAMES[id]; let bet = 0, win = 0, fsWin = 0, feats = 0, hits = 0, big = 0;
+  const g = GAMES[id]; let bet = 0, win = 0, fsWin = 0, feats = 0, hits = 0, big = 0, huge = 0;
   for (let i = 0; i < spins; i++) {
     bet += g.base;
-    const { grid } = SLOT.spinGrid(g, false);
+    const { grid } = LOGIC.rollBase(g);
     const r = LOGIC.evaluate(g, grid, {});
     let w = r.credits + (r.scatterX || 0) * g.base;
     if (r.extra.env) w += r.extra.env * g.base;
@@ -324,8 +332,8 @@ function simulate(id, spins = 200000) {
       for (let k = 0; k < b.free; k++) { const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits; const m = rr.scat.length; if (m >= 3) b.free += g.retrig3; else if (m === 2) b.free += g.retrig2; }
     }
     if (w + fw > 0) hits++;
-    if (w + fw >= 10 * g.base) big++;
+    if (w + fw >= 10 * g.base) big++; if (w + fw >= 50 * g.base) huge++;
     win += w + fw; fsWin += fw;
   }
-  return { rtp: +(win / bet * 100).toFixed(2), baseRtp: +((win - fsWin) / bet * 100).toFixed(2), avgFeat: +(fsWin / feats / g.base).toFixed(1), featRtp: +(fsWin / bet * 100).toFixed(2), hit: +(hits / spins * 100).toFixed(1), featEvery: Math.round(spins / feats), bigEvery: Math.round(spins / big) };
+  return { rtp: +(win / bet * 100).toFixed(2), baseRtp: +((win - fsWin) / bet * 100).toFixed(2), avgFeat: +(fsWin / feats / g.base).toFixed(1), featRtp: +(fsWin / bet * 100).toFixed(2), hit: +(hits / spins * 100).toFixed(1), featEvery: Math.round(spins / feats), bigEvery: Math.round(spins / big), hugeEvery: Math.round(spins / huge) };
 }
