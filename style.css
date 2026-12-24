@@ -370,3 +370,24 @@ body.portrait .panel.strip .meter.win .val{font-size:62px!important}
 .morph img{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
 .morph .m2{transform:rotateY(180deg)}.go .morph .m1{transform:rotateY(-180deg)}.go .morph .m2{transform:rotateY(0) scale(1.15);filter:drop-shadow(0 0 30px #ffd23b)}
 body:not(.portrait) #bar{gap:8px;padding-left:12px}body:not(.portrait) .btn.buy{min-width:98px}body:not(.portrait) #bAuto{margin-right:14px}
+
+#heads{position:absolute;z-index:6;display:none;flex-direction:column;gap:8px;justify-content:center;pointer-events:none}
+#heads.row{flex-direction:row}
+#heads .hd{position:relative;flex:1 1 0;min-height:0;min-width:0;max-height:160px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;column-gap:12px;align-items:center;padding:6px 12px;border-radius:18px;background:linear-gradient(rgba(40,12,0,.82),rgba(20,4,0,.82));border:3px solid #7a4a1c}
+#heads.row .hd{grid-template-columns:1fr;justify-items:center;padding:6px}
+#heads .hd.next{border-color:#ffd23b;box-shadow:0 0 18px rgba(255,190,50,.65)}
+#heads .hd.done{border-color:#ff9a2e;background:linear-gradient(rgba(150,70,0,.85),rgba(70,20,0,.85))}
+#heads .flip{position:relative;grid-row:1/3;height:100%;aspect-ratio:1;max-height:118px;perspective:600px}
+#heads.row .flip{grid-row:auto;height:84px}
+#heads .flip img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+#heads .h2{transform:rotateY(180deg)}
+#heads .turn .h1,#heads .done .h1{transform:rotateY(-180deg)}#heads .turn .h2,#heads .done .h2{transform:rotateY(0);filter:drop-shadow(0 0 14px #ffb400)}
+#heads .pips{display:flex;flex-wrap:wrap;gap:4px;align-self:end;justify-content:flex-start}
+#heads.row .pips{justify-content:center;align-self:center}
+#heads .pips i{width:13px;height:13px;border-radius:50%;background:#2a1408;box-shadow:inset 0 0 0 2px #8a5a2a}
+#heads .pips i.on{background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc21e 55%,#b86a00);box-shadow:0 0 8px #ffb400}
+#heads .hn{font-family:'Orbitron';font-weight:900;font-size:22px;color:#ffe9a0;text-shadow:0 2px 0 #3a1400}
+#heads.row .hn{display:none}
+#heads .hd.hit{animation:hdHit .3s}#heads .hd.full{animation:hdFull .22s ease-in-out infinite alternate;z-index:2}
+@keyframes hdHit{50%{transform:scale(1.1)}}@keyframes hdFull{from{transform:scale(1.04)}to{transform:scale(1.14);box-shadow:0 0 40px #ffd23b}}
+.flyHead{position:absolute;left:0;top:0;width:120px;height:120px;pointer-events:none!important;z-index:47;filter:drop-shadow(0 0 16px #ffc21e)}

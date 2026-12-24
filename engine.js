@@ -138,7 +138,7 @@ GAMES.bison = SLOT.prepare({
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 4, payScale: 0.47, goldP: 0.3, hotP: 1 / 70, buyX: 25,
+  retrig2: 4, payScale: 0.47, goldP: 0.3, hotP: 1 / 70, buyX: 30,
   headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
   freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
@@ -170,7 +170,7 @@ GAMES.dragon = SLOT.prepare({
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, E: 2 },
   ],
-  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, buyX: 32, hotP: 1 / 70,
+  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, buyX: 30, hotP: 1 / 70,
   freeReels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
@@ -214,7 +214,7 @@ GAMES.tycoon = SLOT.prepare({
   ],
   lines: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1],
   [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [0, 2, 2, 2, 0]],
-  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 0.95, retrig2: 2, retrig3: 5, buyX: 23, hotP: 1 / 70, boardScale: 0.65, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
+  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 0.95, retrig2: 2, retrig3: 5, buyX: 30, hotP: 1 / 70, boardScale: 0.65, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
   // board: 24 spaces clockwise from START (index 0 = bottom-right corner in UI)
   board: [
     { t: 'start' }, { t: 'prop', v: 2, c: '#8B4513', n: '골목' }, { t: 'prop', v: 2, c: '#8B4513', n: '시장' }, { t: 'free', v: 3 }, { t: 'prop', v: 3, c: '#4FC3F7', n: '공원' }, { t: 'prop', v: 3, c: '#4FC3F7', n: '호수' },
@@ -242,15 +242,18 @@ const LOGIC = {
     if (g.id === 'bison') {
       let wm = null;
       if (ctx.free) {
-        wm = grid.map(col => col.map(x => x !== 'W' ? 1 : ctx.conv > 1 ? 1 : ctx.conv ? 2 : SLOT.rnd() < 0.5 ? 2 : 3)); // 들소가 늘수록 와일드 배수는 낮아짐
+        wm = grid.map(col => col.map(x => x !== 'W' ? 1 : SLOT.rnd() < 0.5 ? 2 : 3)); // 보너스 와일드는 항상 ×2 또는 ×3
         res.extra.wm = wm;
       }
       res.wins = SLOT.evalWays(g, grid, wm ? { wm } : {});
     } else if (g.id === 'dragon') {
       if (ctx.free) {
         const m = SLOT.pick(ctx.choice.mults);
-        res.extra.mult = m;
-        res.wins = SLOT.evalWays(g, grid, { single: m });
+        res.wins = SLOT.evalWays(g, grid);
+        // 용이 당첨에 끼면 그 판 전체 당첨금에 배수를 한 번만 곱함(용 개수와 상관없음)
+        if (res.wins.some(w => w.cells.some(([c, r]) => grid[c][r] === 'W'))) {
+          res.extra.mult = m; res.wins.forEach(w => { w.eff *= m; w.credits *= m; });
+        }
       } else {
         res.wins = SLOT.evalWays(g, grid);
         const e1 = grid[0].includes('E'), e5 = grid[4].includes('E');
