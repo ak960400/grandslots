@@ -853,14 +853,48 @@ async function collectHeads(golds) {
     for (const [k, a] of g.headSteps) if (G.fs.heads >= k && !G.fs.conv.includes(a)) await morphHead(a);
   }
 }
+const ANIMAL_KO = { EA: '독수리', CO: '퓨마', WO: '늑대', EL: '엘크' };
 async function morphHead(a) {
-  const el = headsEl().querySelector(`.hd[data-a="${a}"]`), g = G.g; el.classList.add('full'); AU.feature(); await sleep(650);
+  const el = headsEl().querySelector(`.hd[data-a="${a}"]`); el.classList.add('full'); AU.feature(); await sleep(500);
   const x = headsEl().offsetLeft + el.offsetLeft + el.offsetWidth / 2, y = headsEl().offsetTop + el.offsetTop + el.offsetHeight / 2;
-  el.classList.add('turn'); AU.whoosh(); await sleep(380); AU.thud(); flash('#ffd23b', 450); FX.burst(x, y, 60, 1100); shakeStage(1, 400); AU.say('Buffalo!', .1, .75);
-  // 지금 릴에 보이는 그 동물도 바로 들소로
-  G.fs.conv.push(a); G.override = G.override || curGrid.map(() => null);
-  for (let c = 0; c < g.cols; c++) for (let r = 0; r < g.rows; r++) if (curGrid[c][r] === a) { G.override[c] = G.override[c] || curGrid[c].slice(); G.override[c][r] = 'BI'; const p = cellCenter(c, r); FX.sparkle(p.x, p.y, 30, '255,190,60'); }
-  await sleep(700); await stampede(1900, 18); el.classList.remove('full'); updateHeads();
+  el.classList.add('turn'); AU.whoosh(); await sleep(300); AU.thud(); FX.burst(x, y, 60, 1100);
+  await unlockShow(a);            // 1) 동물이 열리는 연출 (화면 가운데)
+  G.fs.conv.push(a);
+  await morphCells(a);            // 2) 지금 릴 위의 그 동물이 한 칸씩 들소로 뒤집힘
+  await stampede(1900, 18); el.classList.remove('full'); updateHeads();
+}
+async function unlockShow(a) {
+  const g = G.g, ko = ANIMAL_KO[a] || '';
+  const d = overlay(`<div class="rays"></div><div class="unl"><div class="uLb">GOLD HEADS ${G.fs.heads}</div><div class="uFlip"><img class="u1" src="${ASSETS[g.sym[a].img]}"><img class="u2" src="${ASSETS[g.sym.BI.img]}"></div><div class="uT">${ko} → 들소!</div><div class="uS">이제 ${ko}도 들소로 나와요</div></div>`, 'unlWrap');
+  AU.feature(); await sleep(750);
+  d.querySelector('.unl').classList.add('go'); AU.whoosh(); await sleep(420);
+  AU.thud(); flash('#ffd23b', 450); shakeStage(1, 400); AU.say('Buffalo!', .1, .75);
+  FX.confetti(SW / 2, SH * .3, 90); FX.burst(SW / 2, SH * .92, 60, 1300);
+  await sleep(500); await waitTap(d, 2200); await closeOv(d);
+}
+async function morphCells(a) {
+  const g = G.g, cells = [];
+  for (let c = 0; c < g.cols; c++) for (let r = 0; r < g.rows; r++) if (curGrid[c][r] === a) cells.push([c, r]);
+  if (!cells.length) return;
+  G.override = G.override || curGrid.map(() => null);
+  const jobs = [];
+  for (const [c, r] of cells) {
+    const p = cellCenter(c, r), w = G.cellW * .94, h = G.cellH * .94;
+    const m = document.createElement('div'); m.className = 'morphCell';
+    m.style.cssText = `left:${p.x - w / 2}px;top:${p.y - h / 2}px;width:${w}px;height:${h}px`;
+    m.innerHTML = `<img src="${ASSETS[g.sym[a].img]}">`; $('#overlay').appendChild(m);
+    const im = m.querySelector('img');
+    jobs.push((async () => {
+      AU.whoosh();
+      await im.animate([{ transform: 'rotateY(0) scale(1)' }, { transform: 'rotateY(90deg) scale(1.2)' }], { duration: 280, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+      G.override[c] = G.override[c] || curGrid[c].slice(); G.override[c][r] = 'BI';
+      im.src = ASSETS[g.sym.BI.img]; m.classList.add('ring'); FX.sparkle(p.x, p.y, 34, '255,190,60'); AU.badge();
+      await im.animate([{ transform: 'rotateY(-90deg) scale(1.2)' }, { transform: 'rotateY(0) scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,1.6,.4,1)', fill: 'forwards' }).finished.catch(() => {});
+      await sleep(350); m.classList.add('fade'); await sleep(300); m.remove();
+    })());
+    await sleep(150);
+  }
+  await Promise.all(jobs); await sleep(250);
 }
 // 보너스 바로 사기: 베팅의 N배를 내고 보너스로 바로 입장
 function openBuy() {

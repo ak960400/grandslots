@@ -405,8 +405,25 @@ body.portrait .panel.strip .meter.win .val{font-size:62px!important}
 .morph .m2{transform:rotateY(180deg)}.go .morph .m1{transform:rotateY(-180deg)}.go .morph .m2{transform:rotateY(0) scale(1.15);filter:drop-shadow(0 0 30px #ffd23b)}
 body:not(.portrait) #bar{gap:8px;padding-left:12px}body:not(.portrait) .btn.buy{min-width:98px}body:not(.portrait) #bAuto{margin-right:14px}
 
-#heads{position:absolute;z-index:6;display:none;flex-direction:column;gap:8px;justify-content:center;pointer-events:none}
+#heads{position:absolute;z-index:6;display:none;flex-direction:column-reverse;gap:8px;justify-content:center;pointer-events:none}
 #heads.row{flex-direction:row}
+/* 동물이 열릴 때: 가운데 큰 카드 뒤집기 */
+.unlWrap{background:radial-gradient(ellipse at 50% 45%,rgba(120,50,0,.6),rgba(0,0,0,.88))}
+.unl{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;animation:deIn .6s cubic-bezier(.2,1.6,.4,1)}
+.uLb{font-family:'Orbitron';font-weight:900;font-size:36px;color:#ffd23b;letter-spacing:.1em;text-shadow:0 0 16px #ff9a00,0 3px 0 #000}
+.uFlip{position:relative;width:min(380px,38vh);height:min(380px,38vh);perspective:900px;margin:8px 0}
+.uFlip img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backface-visibility:hidden;transition:transform .7s cubic-bezier(.3,1.5,.5,1);filter:drop-shadow(0 10px 20px #000)}
+.uFlip .u2{transform:rotateY(180deg)}
+.unl.go .u1{transform:rotateY(-180deg)}
+.unl.go .u2{transform:rotateY(0) scale(1.08);filter:drop-shadow(0 0 40px #ffb400) drop-shadow(0 10px 20px #000);animation:deRoar .6s ease-in-out .7s infinite alternate}
+.uT{font-family:'Black Han Sans';font-size:84px;color:#fff3a0;text-shadow:0 0 24px #ff9a00,0 6px 0 #5a2a00;opacity:0;transform:scale(.4);transition:all .45s cubic-bezier(.2,1.8,.4,1) .45s}
+.uS{font-family:'Black Han Sans';font-size:32px;color:#fff;opacity:0;transition:opacity .4s .7s}
+.unl.go .uT{opacity:1;transform:none}.unl.go .uS{opacity:1}
+/* 릴 위 동물 → 들소 뒤집기 */
+.morphCell{position:absolute;z-index:44;pointer-events:none!important;perspective:600px;border-radius:10px;background:radial-gradient(ellipse at 50% 40%,#fffaf0,#f1e2bf 70%,#e2c992)}
+.morphCell img{width:100%;height:100%;object-fit:contain}
+.morphCell.ring{box-shadow:0 0 0 4px #ffd23b,0 0 40px 10px rgba(255,180,0,.9)}
+.morphCell.fade{opacity:0;transition:opacity .3s}
 #heads .hd{position:relative;flex:1 1 0;min-height:0;min-width:0;max-height:160px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:1fr auto;column-gap:12px;align-items:center;padding:6px 12px;border-radius:18px;background:linear-gradient(rgba(40,12,0,.82),rgba(20,4,0,.82));border:3px solid #7a4a1c}
 #heads.row .hd{grid-template-columns:1fr;justify-items:center;padding:6px}
 #heads .hd.next{border-color:#ffd23b;box-shadow:0 0 18px rgba(255,190,50,.65)}
