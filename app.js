@@ -1025,13 +1025,14 @@ async function startFS(spins, choice, c, note) {
   if (choice && DCOL[choice.img]) { const m = document.createElement('div'); m.className = 'mistFx'; m.style.setProperty('--mc', DCOL[choice.img][0]); $('#overlay').appendChild(m); AU.sweep(true); await sleep(1900); m.remove(); }
   await ovalBanner(spins, choice);
   if (false) await banner('FREE GAMES', `${spins}회 무료 게임!${choice ? `<br><small style="font-size:30px">${choice.ko} · 와일드 배수 ×${choice.mults.join(' ×')}</small>` : ''}${note ? `<br><small style="font-size:30px">${note}</small>` : ''}`, 3200);
+  if (G.g.id === 'dragon') setDragonWild(choice);
   G.fs = { left: spins, done: 0, total: 0, choice, cur: c, heads: 0, conv: [] }; AU.music(G.g.id + 'Free');
   $('#mFSsub').textContent = choice ? `${choice.ko} ×${choice.mults.join('/')}` : G.g.id === 'bison' ? '와일드 ×2·×3 곱하기' : '확장 와일드';
   setWin(0); await setFever(true); setSpinBtn();
 }
 async function ovalBanner(spins, choice) {
   const id = G.g.id, img = choice ? choice.img : { bison: 'a_bison', dragon: 'b_dragon', tycoon: 'c_token' }[id];
-  const d = overlay(`<div class="rays"></div><div class="oval ov-${id}"><img src="${ASSETS[img]}"><div class="o1">${spins} FREE GAMES WON!</div>${choice ? `<div class="o2">${choice.ko} · 와일드 ×${choice.mults.join(' ×')}</div>` : `<div class="o2">${id === 'bison' ? '와일드 ×2·×3 곱하기' : '확장 와일드'}</div>`}<div class="o3">터치해서 시작</div></div>`, 'ovalWrap');
+  const d = overlay(`<div class="rays"></div><div class="oval ov-${id}"><img src="${ASSETS[img]}"><div class="o1">${spins} FREE GAMES WON!</div>${choice ? `<div class="o2">${choice.ko} · 용 배수 ×${choice.mults.join(' ×')}</div>` : `<div class="o2">${id === 'bison' ? '와일드 ×2·×3 곱하기' : '확장 와일드'}</div>`}<div class="o3">터치해서 시작</div></div>`, 'ovalWrap');
   FX.confetti(SW / 2, SH * .5, 90, GCOL[id]); await sleep(400); await waitTap(d, 3000); await closeOv(d);
 }
 async function retrigger(add) {
@@ -1045,7 +1046,7 @@ async function endFS() {
   const d = overlay(`<div class="rays"></div><div class="oval ov-${G.g.id}"><div class="o2">FREE GAMES 완료 · ${fs.done}회</div><div class="o1">TOTAL WIN</div><div class="bwAmt" style="margin:4px 0 0;font-size:96px">${fmt$(fs.total)}</div><div class="o2">베팅의 ${(fs.total / baseBet).toFixed(1)}배</div><div class="o3">터치해서 계속</div></div>`, 'ovalWrap'); if (G.g.id === 'tycoon') AU.say('Well done, tycoon!', .5, .95);
   if (fs.total > 0) { AU.win(3); FX.setFountain(30); setTimeout(() => FX.setFountain(0), 1800); }
   await sleep(400); await waitTap(d, 4000); await closeOv(d);
-  G.fs = null; AU.music(G.g.id); await setFever(false); setWin(fs.total); updateMeters(); setSpinBtn(); msg(idleMsg());
+  G.fs = null; AU.music(G.g.id); await setFever(false); setDragonWild(null); setWin(fs.total); updateMeters(); setSpinBtn(); msg(idleMsg());
 }
 
 // ---- dragon: choice ----
@@ -1167,7 +1168,7 @@ function openPaytable() {
   const rows = g.paySyms.map(s => `<div><img src="${ASSETS[g.sym[s].img]}"><span>${[5, 4, 3].map(n => `${n} - ${fmt$(g.sym[s].pay[n] * (g.payScale || 1) * unit)}`).join('<br>')}</span></div>`).join('');
   const rules = {
     bison: `<ul><li>5×4 릴, 1024 WAYS: 왼쪽 릴부터 이어지는 같은 그림이면 줄 위치와 상관없이 당첨. 금액은 WAY당 배당 × WAY 수.</li><li>WILD(석양)는 2·3·4번 릴에만 나오고 BONUS를 뺀 모든 그림을 대신해요.</li><li>BONUS 금화 3/4/5개 = 프리게임 8/15/20회 + 베팅의 2/10/20배.</li><li>프리게임 중 WILD는 ×2 또는 ×3 배수가 붙고, 한 WAY에 WILD가 여러 개면 배수끼리 곱해져요 (×3×3 = ×9).</li><li>프리게임 중 금화 2개 = +${g.retrig2}회, 3개 이상 = 다시 8/15/20회 추가.</li><li>프리게임 중 황금 소를 모으면 4마리 독수리, 7마리 퓨마, 13마리 늑대, 15마리 엘크가 들소로 바뀌어요. 대신 와일드 배수는 동물이 1종 바뀌면 ×2, 2종 이상 바뀌면 ×1이 돼요.</li></ul>`,
-    dragon: `<ul><li>5×3 릴, 243 WAYS.</li><li>WILD(사원)는 2·3·4번 릴에만 나와요.</li><li>BONUS 징 3개 이상 = 베팅의 2/10/50배 + 다섯 용 중 하나를 골라 프리게임.</li><li>황룡 25회 ×2/3/5 · 청룡 15회 ×3/5/8 · 적룡 10회 ×5/8/10 · 녹룡 8회 ×8/10/15 · 자룡 5회 ×10/15/30. WILD가 낀 당첨에 그 판의 배수가 붙어요.</li><li>프리게임 중 징 2개 = +${g.retrig2}회, 3개 = 고른 횟수만큼 다시 추가.</li><li>홍바오 보너스: 일반 게임에서 1번과 5번 릴에 홍바오가 동시에 나오면 베팅의 2~50배 즉시 지급.</li></ul>`,
+    dragon: `<ul><li>5×3 릴, 243 WAYS.</li><li>용이 만능 그림이에요. 2·3·4번 릴에만 나오고 BONUS·홍바오를 뺀 모든 그림을 대신해요.</li><li>BONUS 징 3개 이상 = 베팅의 2/10/50배 + 다섯 용 중 하나를 골라 프리게임.</li><li>황룡 25회 ×2/3/5 · 청룡 15회 ×3/5/8 · 적룡 10회 ×5/8/10 · 녹룡 8회 ×8/10/15 · 자룡 5회 ×10/15/30. 프리게임에서는 고른 색깔의 용이 나오고, 그 용이 낀 당첨에 배수가 붙어요.</li><li>프리게임 중 징 2개 = +${g.retrig2}회, 3개 = 고른 횟수만큼 다시 추가.</li><li>홍바오 보너스: 일반 게임에서 1번과 5번 릴에 홍바오가 동시에 나오면 베팅의 2~50배 즉시 지급.</li></ul>`,
     tycoon: `<ul><li>5×3 릴, 20 LINES. 금액은 라인 베팅(${fmt$(unit)}) × 배당.</li><li>WILD(금고)는 2~5번 릴에 나와요.</li><li>BONUS 주사위 3/4/5개 = 베팅의 2/5/20배 + 보드 보너스 주사위 4/5/6회.</li><li>보드: 땅을 밟으면 상금, 같은 땅을 다시 밟으면 집(2배)→호텔(3배). START 통과 +5배, 찬스 칸은 주사위+1 / 배수×2 / 상금 / 프리게임+5.</li><li>FREE 칸에서 모은 프리게임은 보드가 끝나면 진행되고, 이때 WILD가 나오면 릴 전체가 WILD로 확장돼요. 프리게임 중 주사위 2개 = +${g.retrig2}회, 3개 이상 = +${g.retrig3}회.</li></ul>`,
   }[g.id];
   const d = overlay(`<div class="sheet"><button class="closeX">✕</button><h2>${g.title} · 배당표</h2><p style="text-align:center">현재 베팅 ${fmt$(c.bet)} (${fmtC(c.credits)} 크레딧 × ${fmtDen(c.denom)}) 기준${ways ? ' · WAY당 금액' : ' · 라인당 금액'}</p>
@@ -1212,6 +1213,24 @@ addEventListener('keydown', e => { if (e.code === 'Space' && G.g && !$('#game').
 addEventListener('resize', () => setTimeout(fit, 60));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { AU.spinEnd(); AU.suspend(true); } else AU.suspend(false); });
 
+// 용 게임: 만능 그림은 용 하나뿐. 보너스에서는 고른 색깔 용
+function makeDragonArt() {
+  const mk = (key, src, back, plate) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    if (back) { const g = x.createRadialGradient(128, 128, 10, 128, 128, 118); g.addColorStop(0, back[0]); g.addColorStop(1, back[1]); x.fillStyle = g; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill(); }
+    x.drawImage(IMG[src], 0, 0, 256, 256); plate(x); IMG[key] = c; ASSETS[key] = c.toDataURL('image/png');
+  };
+  const none = () => {}; // 글자 없이 용 그림 하나로
+  mk('w_dragon', 'b_dragon', null, none);
+  const B = { b_dyellow: ['#7a5a10', '#2a1c00'], b_dblue: ['#cfe6ff', '#1d4fa0'], b_dred: ['#ffe2a8', '#8a3a10'], b_dgreen: ['#f2ffd8', '#1f6a3a'], b_dpurple: ['#f0d8ff', '#4a1a7a'] };
+  for (const k in B) mk('w' + k.slice(1), k, B[k], none);
+  mk('b_pagoda', 'b_wild', null, x => { // 탑 그림의 WILD 글자를 福 현판으로 덮음
+    const g = x.createLinearGradient(0, 146, 0, 206); g.addColorStop(0, '#c81a14'); g.addColorStop(1, '#7a0808'); x.fillStyle = g; x.strokeStyle = '#ffd76a'; x.lineWidth = 5; x.fillRect(62, 148, 132, 60); x.strokeRect(62, 148, 132, 60);
+    x.font = '900 48px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffe08a'; x.fillText('福', 128, 180);
+  });
+}
+function setDragonWild(choice) { GAMES.dragon.sym.W.img = choice ? 'w' + choice.img.slice(1) : 'w_dragon'; }
+
 // Low-pay card symbols drawn like the real cabinets: flat bold coloured letters, no plate (measured from real footage 12-24)
 const LOWCOL = { N: ['#d8ffb0', '#2fb52a', '#0b4a0a'], T: ['#ffd0c0', '#e0241b', '#5a0505'], J: ['#cfe4ff', '#1f5fe0', '#0a1f5a'], Q: ['#fff6b0', '#f2b81c', '#6a4300'], K: ['#ffe2b0', '#f07a12', '#5a2500'], A: ['#ffd0f0', '#e0308a', '#5a0a35'] };
 const LOWTXT = { N: '9', T: '10', J: 'J', Q: 'Q', K: 'K', A: 'A' };
@@ -1243,7 +1262,7 @@ async function makeLowArt() {
 async function boot() {
   await Promise.all(Object.entries(ASSETS).map(([k, src]) => new Promise(res => { const im = new Image(); im.onload = im.onerror = () => res(); im.src = src; IMG[k] = im; })));
   const tl = $('#tapLogo'); const nl = logoEl('lobby_logo', 'GRAND SLOTS', '그랜드 슬롯 카지노', ''); if (nl.tagName === 'IMG') nl.style.width = '600px'; else { nl.style.position = 'relative'; nl.style.left = 'auto'; nl.style.transform = 'none'; nl.style.fontSize = '90px'; } tl.replaceWith(nl);
-  await makeLowArt();
+  await makeLowArt(); makeDragonArt();
   buildLobby(); fit(); showLobby();
   $('#tapStart').addEventListener('pointerdown', () => { AU.init(); goFull(); $('#tapStart').remove(); AU.chime(); }, { once: true });
   requestAnimationFrame(frame);

@@ -131,14 +131,14 @@ GAMES.bison = SLOT.prepare({
     S: { img: 'a_scatter', name: 'BONUS' },
   },
   reels: [
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4, W: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2, W: 3 },
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 4, payScale: 0.57, goldP: 0.3, hotP: 1 / 130, buyX: 30,
+  retrig2: 4, payScale: 0.47, goldP: 0.3, hotP: 1 / 70, buyX: 25,
   headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
   freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
@@ -148,7 +148,7 @@ GAMES.dragon = SLOT.prepare({
   id: 'dragon', title: 'JADE DRAGON FORTUNE', ko: '제이드 드래곤 포춘', rows: 3, cols: 5, eval: 'ways', base: 30, seed: 2202,
   wild: 'W', scatter: 'S', specials: ['S', 'E'],
   sym: {
-    DR: { img: 'b_dragon', name: '용', pay: { 3: 50, 4: 150, 5: 800 } },
+    DR: { img: 'b_pagoda', name: '보탑', pay: { 3: 50, 4: 150, 5: 800 } },
     PH: { img: 'b_phoenix', name: '봉황', pay: { 3: 30, 4: 100, 5: 400 } },
     TI: { img: 'b_tiger', name: '백호', pay: { 3: 25, 4: 80, 5: 300 } },
     KO: { img: 'b_koi', name: '잉어', pay: { 3: 20, 4: 60, 5: 200 } },
@@ -159,18 +159,18 @@ GAMES.dragon = SLOT.prepare({
     J: { img: 'b_J', pay: { 3: 5, 4: 20, 5: 80 } },
     T: { img: 'b_10', pay: { 3: 5, 4: 15, 5: 60 } },
     N: { img: 'b_9', pay: { 3: 5, 4: 15, 5: 60 } },
-    W: { img: 'b_wild', name: 'WILD' },
+    W: { img: 'w_dragon', name: 'WILD' },
     S: { img: 'b_scatter', name: 'BONUS' },
     E: { img: 'b_env', name: '홍바오' },
   },
   reels: [
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, E: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, W: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, E: 2 },
   ],
-  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 1.22, retrig2: 2, buyX: 40, hotP: 1 / 130,
+  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, buyX: 32, hotP: 1 / 70,
   freeReels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
@@ -206,15 +206,15 @@ GAMES.tycoon = SLOT.prepare({
     S: { img: 'c_scatter', name: 'BONUS' },
   },
   reels: [
-    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3 },
+    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 4 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
-    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 2, W: 2 },
     { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 3, W: 2 },
+    { TO: 3, YA: 4, CA: 4, CS: 5, HO: 5, A: 6, K: 6, Q: 8, T: 9, S: 4, W: 2 },
   ],
   lines: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1],
   [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [0, 2, 2, 2, 0]],
-  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 1.2, retrig2: 2, retrig3: 5, buyX: 25, hotP: 1 / 130, boardScale: 0.72, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
+  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 0.95, retrig2: 2, retrig3: 5, buyX: 23, hotP: 1 / 70, boardScale: 0.65, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
   // board: 24 spaces clockwise from START (index 0 = bottom-right corner in UI)
   board: [
     { t: 'start' }, { t: 'prop', v: 2, c: '#8B4513', n: '골목' }, { t: 'prop', v: 2, c: '#8B4513', n: '시장' }, { t: 'free', v: 3 }, { t: 'prop', v: 3, c: '#4FC3F7', n: '공원' }, { t: 'prop', v: 3, c: '#4FC3F7', n: '호수' },
