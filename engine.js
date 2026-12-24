@@ -38,8 +38,8 @@ const SLOT = (() => {
   }
 
   function prepare(g) {
-    g.strips = g.reels.map((c, i) => buildStrip(c, g.seed + i * 7919, g.specials || [], g.rows));
-    if (g.freeReels) g.freeStrips = g.freeReels.map((c, i) => buildStrip(c, g.seed + 100 + i * 7919, g.specials || [], g.rows));
+    g.strips = g.reels.map((c, i) => buildStrip(c, g.seed + i * 7919, g.specials || [], g.gap || g.rows));
+    if (g.freeReels) g.freeStrips = g.freeReels.map((c, i) => buildStrip(c, g.seed + 100 + i * 7919, g.specials || [], g.gap || g.rows));
     g.paySyms = Object.keys(g.sym).filter(s => g.sym[s].pay);
     g.totalCredits = (mult) => g.base * mult;
     return g;
@@ -48,7 +48,8 @@ const SLOT = (() => {
   function spinGrid(g, free, conv) {
     const strips = free && g.freeStrips ? g.freeStrips : g.strips;
     const stops = strips.map(st => Math.floor(rnd() * st.length));
-    const grid = stops.map((s, c) => { const col = []; for (let r = 0; r < g.rows; r++) col.push(strips[c][mod(s + r, strips[c].length)]); return col; });
+    // 들소: 돌릴 때마다 릴마다 세로 칸 수가 3~8칸으로 바뀜
+    const grid = stops.map((s, c) => { const col = [], rows = g.mega ? wpick(free ? g.megaFree : g.mega) : g.rows; for (let r = 0; r < rows; r++) col.push(strips[c][mod(s + r, strips[c].length)]); return col; });
     const golds = [];
     if (free && g.goldP) grid.forEach((col, c) => col.forEach((x, r) => { if (x === 'BI' && rnd() < g.goldP) golds.push([c, r]); }));
     if (conv && conv.length) grid.forEach(col => col.forEach((x, r) => { if (conv.includes(x)) col[r] = 'BI'; }));
@@ -63,7 +64,7 @@ const SLOT = (() => {
       let n = 0, ways = 1, waysNat = 1, prodSum = 1; const cells = [];
       for (let c = 0; c < g.cols; c++) {
         let nat = 0, wc = 0, ws = 0; const cc = [];
-        for (let r = 0; r < g.rows; r++) {
+        for (let r = 0; r < grid[c].length; r++) {
           const x = grid[c][r];
           if (x === s) { nat++; cc.push([c, r]); }
           else if (x === g.wild) { wc++; ws += opt.wm ? opt.wm[c][r] : 1; cc.push([c, r]); }
@@ -111,9 +112,11 @@ const SLOT = (() => {
 // ================= GAME DEFINITIONS =================
 const GAMES = {};
 
-// ---------- A : CANYON COLOSSUS (bison, 5x4, 1024 ways) ----------
+// ---------- A : CANYON COLOSSUS (bison, 5 reels x 3~8 rows, 243~32768 ways) ----------
 GAMES.bison = SLOT.prepare({
-  id: 'bison', title: 'CANYON COLOSSUS', ko: '캐니언 콜로서스', rows: 4, cols: 5, eval: 'ways', base: 40, seed: 1101,
+  id: 'bison', title: 'CANYON COLOSSUS', ko: '캐니언 콜로서스', rows: 4, cols: 5, eval: 'ways', base: 40, seed: 1101, gap: 8,
+  megaFree: [[3, 20], [4, 34], [5, 24], [6, 12], [7, 6], [8, 4]],
+  mega: [[3, 18], [4, 27], [5, 23], [6, 16], [7, 10], [8, 6]],
   wild: 'W', scatter: 'S', specials: ['S'],
   sym: {
     BI: { img: 'a_bison', name: '들소', pay: { 3: 40, 4: 120, 5: 400 } },
@@ -131,22 +134,22 @@ GAMES.bison = SLOT.prepare({
     S: { img: 'a_scatter', name: 'BONUS' },
   },
   reels: [
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4, W: 3 },
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
-    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 4 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3, W: 3 },
+    { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 5, payScale: 0.47, goldP: 0.22, odds: [21, 23], hotP: 1 / 70, buyX: 50,
+  retrig2: 5, payScale: 0.27, payScaleFree: 0.27, goldP: 0.22, odds: [21, 23], hotP: 1 / 70, buyX: 50,
   headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
-  freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
+  freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: i % 2 ? 1 : 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
 
 // ---------- B : JADE DRAGON FORTUNE (5x3, 243 ways) ----------
 GAMES.dragon = SLOT.prepare({
   id: 'dragon', title: 'JADE DRAGON FORTUNE', ko: '제이드 드래곤 포춘', rows: 3, cols: 5, eval: 'ways', base: 30, seed: 2202,
-  wild: 'W', scatter: 'S', specials: ['S', 'E'],
+  wild: 'W', scatter: 'S', specials: ['S'],
   sym: {
     DR: { img: 'b_pagoda', name: '보탑', pay: { 3: 50, 4: 150, 5: 800 } },
     PH: { img: 'b_phoenix', name: '봉황', pay: { 3: 30, 4: 100, 5: 400 } },
@@ -161,22 +164,21 @@ GAMES.dragon = SLOT.prepare({
     N: { img: 'b_9', pay: { 3: 5, 4: 15, 5: 60 } },
     W: { img: 'w_dragon', name: 'WILD' },
     S: { img: 'b_scatter', name: 'BONUS' },
-    E: { img: 'b_env', name: '홍바오' },
   },
   reels: [
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, W: 2 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 4 },
   ],
   scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 0.95, retrig2: 2, odds: [25, 21], buyX: 50, hotP: 1 / 70,
   freeReels: [
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
-    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
+    { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2 },
   ],
   choices: [
     { key: 'yellow', img: 'b_dyellow', ko: '황룡', spins: 25, mults: [2, 3, 5] },
@@ -185,7 +187,6 @@ GAMES.dragon = SLOT.prepare({
     { key: 'green', img: 'b_dgreen', ko: '녹룡', spins: 8, mults: [10, 15, 30] },
     { key: 'purple', img: 'b_dpurple', ko: '자룡', spins: 5, mults: [15, 30, 40] },
   ],
-  envPrizes: [[2, 40], [3, 25], [5, 18], [8, 8], [10, 5], [20, 3], [50, 1]],
 });
 
 // ---------- C : CITY TYCOON (5x3, 20 lines, board bonus) ----------
@@ -232,7 +233,7 @@ const LOGIC = {
   rollBase(g) {
     if (g.hotP && SLOT.rnd() < g.hotP) for (let i = 0; i < 6000; i++) {
       const s = SLOT.spinGrid(g, false), r = LOGIC.evaluate(g, s.grid, {}), x = r.credits / g.base;
-      if (x >= 10 && x <= 80 && r.scat.length < 3 && !r.extra.env) return s;
+      if (x >= 10 && x <= 80 && r.scat.length < 3) return s;
     }
     return SLOT.spinGrid(g, false);
   },
@@ -256,9 +257,6 @@ const LOGIC = {
         }
       } else {
         res.wins = SLOT.evalWays(g, grid);
-        const e1 = grid[0].includes('E'), e5 = grid[4].includes('E');
-        if (e1 && e5) res.extra.env = SLOT.wpick(g.envPrizes);
-        res.extra.envCells = SLOT.countSym(grid, 'E');
       }
     } else if (g.id === 'tycoon') {
       let gg = grid;
@@ -269,7 +267,7 @@ const LOGIC = {
       res.grid = gg;
       res.wins = SLOT.evalLines(g, gg);
     }
-    const ps = g.payScale || 1;
+    const ps = (ctx.free && g.payScaleFree) || g.payScale || 1;
     res.wins.forEach(w => { w.credits = Math.round(w.credits * ps * 100) / 100; });
     res.credits = res.wins.reduce((a, w) => a + w.credits, 0); // credits at multiplier 1
     const n = res.scat.length;
@@ -317,7 +315,6 @@ function simulate(id, spins = 200000) {
     const { grid } = LOGIC.rollBase(g);
     const r = LOGIC.evaluate(g, grid, {});
     let w = r.credits + (r.scatterX || 0) * g.base;
-    if (r.extra.env) w += r.extra.env * g.base;
     let fw = 0;
     const n = r.scat.length;
     if (id === 'bison' && g.fsAward[n]) {
