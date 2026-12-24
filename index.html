@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<style>html.locked body>*:not(#gate){visibility:hidden!important}
+#gate{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:#141210;color:#fff;font:18px system-ui,"Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+#gate form{display:grid;gap:12px;width:min(320px,86vw);text-align:center}
+#gate input{font-size:24px;padding:12px;border-radius:10px;border:0;text-align:center;letter-spacing:4px;color:#111;background:#fff}
+#gate button{font-size:18px;padding:12px;border-radius:10px;border:0;background:#f5c542;color:#111;font-weight:700;cursor:pointer}
+#gate p{margin:0;min-height:1.3em;color:#ff9a8a;font-size:15px}</style>
+<script>/* 비밀번호 화면: 한 번 맞히면 이 기기에서는 다시 묻지 않음 (비밀번호 자체는 코드에 없고 지문만 있음) */
+(function(){var H='e39eef82f61b21e2e7f762fcc4307358f165757f2e77ec855d6992f7e0191932',K='gate-ok';
+  try{if(localStorage.getItem(K)===H)return}catch(e){}
+  document.documentElement.classList.add('locked');
+  function sha(t){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')})}
+  function show(){if(document.getElementById('gate'))return;var g=document.createElement('div');g.id='gate';
+    g.innerHTML='<form><b>비밀번호를 입력하세요</b><input type="password" inputmode="numeric" autocomplete="current-password" aria-label="비밀번호"><button type="submit">들어가기</button><p role="alert"></p></form>';
+    document.body.appendChild(g);var f=g.querySelector('form'),i=g.querySelector('input'),p=g.querySelector('p');setTimeout(function(){i.focus()},50);
+    f.onsubmit=function(e){e.preventDefault();sha(i.value.replace(/\s/g,'')).then(function(h){
+      if(h===H){try{localStorage.setItem(K,H)}catch(x){}g.remove();document.documentElement.classList.remove('locked');dispatchEvent(new Event('resize'))}
+      else{p.textContent='비밀번호가 틀렸어요';i.value='';i.focus()}})}}
+  if(document.body)show();else document.addEventListener('DOMContentLoaded',show)})();</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1a0306">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GRAND SLOTS</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cinzel:wght@700;900&family=Rye&family=Russo+One&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<div id="backdrop"></div>
+<div id="stage">
+  <!-- LOBBY -->
+  <div id="lobby" class="screen">
+    <div class="bgimg" id="lobbyBg"></div>
+    <div class="vignette"></div>
+    <img id="lobbyLogo" alt="">
+    <div id="lobbyBal"><span class="lbl">CREDIT</span><span id="lobbyBalV">$0</span></div>
+    <div id="cards"></div>
+    <div id="lobbyHint">게임을 선택하세요 · 시작 금액 $10,000 · 친구들과 함께 즐기는 무료 게임</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="screen hidden">
+    <div class="bgimg" id="gameBg"></div>
+    <div class="bgimg" id="gameBg2"></div>
+    <div class="vignette"></div>
+    <img id="gameLogo" alt="">
+    <div id="reelBox">
+      <div id="frame"></div>
+      <div id="bulbs"></div>
+      <canvas id="reels"></canvas>
+    </div>
+    <div id="panelL" class="panel">
+      <div class="meter big"><div class="lbl">CREDIT</div><div class="val" id="mCredit">$0.00</div><div class="sub" id="mCreditC"></div></div>
+      <div class="meter"><div class="lbl">TOTAL BET</div><div class="val" id="mBet">$0.00</div><div class="sub" id="mBetC"></div></div>
+    </div>
+    <div id="panelR" class="panel">
+      <div class="meter big win"><div class="lbl">WIN</div><div class="val" id="mWin">$0.00</div></div>
+      <div class="meter fsm hidden" id="fsMeter"><div class="lbl">FREE GAMES</div><div class="val" id="mFS">0 / 0</div><div class="sub" id="mFSsub"></div></div>
+    </div>
+    <div id="msg">행운을 빕니다!</div>
+    <div id="bar">
+      <button id="bLobby" class="btn sm" title="로비">◀<small>로비</small></button>
+      <button id="bInfo" class="btn sm" title="배당표">i<small>배당표</small></button>
+      <button id="bMenu" class="btn sm" title="메뉴">☰<small>메뉴</small></button>
+      <button id="bDenom" class="btn denom"><small>DENOM</small><b id="denomV">1¢</b></button>
+      <div id="betBtns"></div>
+      <button id="bAuto" class="btn auto">AUTO<small>자동</small></button>
+      <button id="bSpin" class="spin"><span id="spinTxt">SPIN</span></button>
+    </div>
+  </div>
+
+  <canvas id="fx"></canvas>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+  <div id="tapStart"><div class="inner"><img id="tapLogo" alt=""><div class="tap">화면을 터치해서 시작</div><div class="small">전체화면으로 전환됩니다 · 홈 화면에 추가하면 앱처럼 열려요</div></div></div>
+</div>
+<button id="fsBtn" title="전체화면">⛶</button>
+<script src="assets.js?v=5"></script>
+<script src="engine.js?v=5"></script>
+<script src="app.js?v=5"></script>
+</body>
+</html>
