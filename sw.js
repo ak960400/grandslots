@@ -1,5 +1,5 @@
-const CACHE = 'grandslots-5';
-const FILES = ['./', 'index.html', 'style.css?v=5', 'assets.js?v=5', 'engine.js?v=5', 'app.js?v=5', 'manifest.json', 'icon-512.png'];
+const CACHE = 'grandslots-6';
+const FILES = ['./', 'index.html', 'style.css?v=6', 'assets.js?v=6', 'engine.js?v=6', 'app.js?v=6', 'manifest.json', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

@@ -45,11 +45,14 @@ const SLOT = (() => {
     return g;
   }
 
-  function spinGrid(g, free) {
+  function spinGrid(g, free, conv) {
     const strips = free && g.freeStrips ? g.freeStrips : g.strips;
     const stops = strips.map(st => Math.floor(rnd() * st.length));
     const grid = stops.map((s, c) => { const col = []; for (let r = 0; r < g.rows; r++) col.push(strips[c][mod(s + r, strips[c].length)]); return col; });
-    return { stops, grid };
+    const golds = [];
+    if (free && g.goldP) grid.forEach((col, c) => col.forEach((x, r) => { if (x === 'BI' && rnd() < g.goldP) golds.push([c, r]); }));
+    if (conv && conv.length) grid.forEach(col => col.forEach((x, r) => { if (conv.includes(x)) col[r] = 'BI'; }));
+    return { stops, grid, golds };
   }
 
   // ---- ways evaluation ----
@@ -135,7 +138,8 @@ GAMES.bison = SLOT.prepare({
     { BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 3 },
   ],
   fsAward: { 3: 8, 4: 15, 5: 20 }, scatterPay: { 3: 2, 4: 10, 5: 20 }, // scatter pay x total bet
-  retrig2: 5, payScale: 0.61,
+  retrig2: 4, payScale: 0.61, goldP: 0.35, buyX: 40,
+  headSteps: [[4, 'EA'], [7, 'CO'], [13, 'WO'], [15, 'EL']], // 황금 소머리 누적 → 그 동물이 들소로
   freeReels: [0, 1, 2, 3, 4].map(i => Object.assign({ BI: 4, EA: 4, CO: 5, WO: 5, EL: 6, A: 7, K: 7, Q: 8, J: 8, T: 9, N: 9, S: 2 }, i > 0 && i < 4 ? { W: 3 } : {})),
 });
 
@@ -166,7 +170,7 @@ GAMES.dragon = SLOT.prepare({
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 3, E: 2 },
   ],
-  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 1.33,
+  scatterPay: { 3: 2, 4: 10, 5: 50 }, payScale: 1.33, retrig2: 2, buyX: 45,
   freeReels: [
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, E: 2 },
     { DR: 3, PH: 4, TI: 4, KO: 5, IN: 5, A: 6, K: 6, Q: 7, J: 7, T: 8, N: 8, S: 2, W: 3 },
@@ -210,7 +214,7 @@ GAMES.tycoon = SLOT.prepare({
   ],
   lines: [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1],
   [1, 2, 1, 0, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 0, 2, 0, 0], [2, 2, 0, 2, 2], [0, 2, 2, 2, 0]],
-  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 1.2, boardScale: 0.72, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
+  scatterPay: { 3: 2, 4: 5, 5: 20 }, payScale: 1.2, retrig2: 2, retrig3: 5, buyX: 25, boardScale: 0.72, mults: [1, 2, 5, 10, 20], rollsAward: { 3: 4, 4: 5, 5: 6 },
   // board: 24 spaces clockwise from START (index 0 = bottom-right corner in UI)
   board: [
     { t: 'start' }, { t: 'prop', v: 2, c: '#8B4513', n: '골목' }, { t: 'prop', v: 2, c: '#8B4513', n: '시장' }, { t: 'free', v: 3 }, { t: 'prop', v: 3, c: '#4FC3F7', n: '공원' }, { t: 'prop', v: 3, c: '#4FC3F7', n: '호수' },
@@ -230,7 +234,7 @@ const LOGIC = {
     if (g.id === 'bison') {
       let wm = null;
       if (ctx.free) {
-        wm = grid.map(col => col.map(x => x === 'W' ? (SLOT.rnd() < 0.5 ? 2 : 3) : 1));
+        wm = grid.map(col => col.map(x => x !== 'W' ? 1 : ctx.conv > 1 ? 1 : ctx.conv ? 2 : SLOT.rnd() < 0.5 ? 2 : 3)); // 들소가 늘수록 와일드 배수는 낮아짐
         res.extra.wm = wm;
       }
       res.wins = SLOT.evalWays(g, grid, wm ? { wm } : {});
@@ -306,22 +310,22 @@ function simulate(id, spins = 200000) {
     let fw = 0;
     const n = r.scat.length;
     if (id === 'bison' && g.fsAward[n]) {
-      feats++; let left = g.fsAward[n];
-      while (left > 0) { left--; const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits + (rr.scatterX || 0) * g.base; const m = rr.scat.length; if (m >= 3) left += g.fsAward[m]; else if (m === 2) left += g.retrig2; }
+      feats++; let left = g.fsAward[n], hd = 0; const conv = [];
+      while (left > 0) { left--; const s = SLOT.spinGrid(g, true, conv); const rr = LOGIC.evaluate(g, s.grid, { free: true, conv: conv.length }); hd += s.golds.length; g.headSteps.forEach(([k, a]) => { if (hd >= k && !conv.includes(a)) conv.push(a); }); fw += rr.credits + (rr.scatterX || 0) * g.base; const m = rr.scat.length; if (m >= 3) left += g.fsAward[m]; else if (m === 2) left += g.retrig2; }
     }
     if (id === 'dragon' && n >= 3) {
       feats++; const ch = SLOT.pick(g.choices); let left = ch.spins;
-      while (left > 0) { left--; const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true, choice: ch }); fw += rr.credits + (rr.scatterX || 0) * g.base; if (rr.scat.length >= 3) left += ch.spins; }
+      while (left > 0) { left--; const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true, choice: ch }); fw += rr.credits + (rr.scatterX || 0) * g.base; if (rr.scat.length >= 3) left += ch.spins; else if (rr.scat.length === 2) left += g.retrig2; }
     }
     if (id === 'tycoon' && n >= 3) {
       feats++; const b = LOGIC.boardInit(g, n);
       while (b.rolls > 0) LOGIC.boardRoll(g, b);
       fw += b.total * b.mult * g.base * (g.boardScale || 1);
-      for (let k = 0; k < b.free; k++) { const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits; }
+      for (let k = 0; k < b.free; k++) { const s = SLOT.spinGrid(g, true); const rr = LOGIC.evaluate(g, s.grid, { free: true }); fw += rr.credits; const m = rr.scat.length; if (m >= 3) b.free += g.retrig3; else if (m === 2) b.free += g.retrig2; }
     }
     if (w + fw > 0) hits++;
     if (w + fw >= 10 * g.base) big++;
     win += w + fw; fsWin += fw;
   }
-  return { rtp: +(win / bet * 100).toFixed(2), baseRtp: +((win - fsWin) / bet * 100).toFixed(2), featRtp: +(fsWin / bet * 100).toFixed(2), hit: +(hits / spins * 100).toFixed(1), featEvery: Math.round(spins / feats), bigEvery: Math.round(spins / big) };
+  return { rtp: +(win / bet * 100).toFixed(2), baseRtp: +((win - fsWin) / bet * 100).toFixed(2), avgFeat: +(fsWin / feats / g.base).toFixed(1), featRtp: +(fsWin / bet * 100).toFixed(2), hit: +(hits / spins * 100).toFixed(1), featEvery: Math.round(spins / feats), bigEvery: Math.round(spins / big) };
 }
