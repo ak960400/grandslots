@@ -502,7 +502,6 @@ function showLobby() {
   $('#game').classList.add('hidden'); $('#lobby').classList.remove('hidden');
   $('#lobbyBalV').textContent = fmt$(store.bal);
   $('#backdrop').style.backgroundImage = ASSETS.lobby ? bgUrl('lobby') : 'none';
-  if (G.fs) { G.fs = null; $('#game').classList.remove('fever'); setDragonWild(null); } G.hold = G.waiting = false;
   G.g = null; stopCycle(); AU.music(null);
 }
 
@@ -522,12 +521,12 @@ function openGame(id) {
   $('#backdrop').style.backgroundImage = bgUrl(bgs[0]);
   const old = $('#gameLogo'); const nl = logoEl({ bison: 'a_logo', dragon: 'b_logo', tycoon: 'c_logo' }[id], g.title, '', id === 'tycoon' ? 'tycoon' : ''); nl.id = 'gameLogo'; old.replaceWith(nl);
   G.reels = g.strips.map((st, c) => ({ strip: st, pos: -Math.floor(Math.random() * st.length), phase: 'stopped', vel: 0 }));
-  G.hl = G.glow = G.badges = G.override = null; G.expandShow = null; G.lineShow = null; G.anticCol = -1; G.fs = null; G.auto = false; G.hold = G.waiting = false; setDragonWild(null); $('#bAuto').innerHTML = 'AUTO<small>자동</small>';
+  G.hl = G.glow = G.badges = G.override = null; G.expandShow = null; G.lineShow = null; G.anticCol = -1; G.fs = null; G.auto = false; G.fsHold = false; G.fsWait = false;
   $('#bAuto').classList.remove('on'); $('#fsMeter').classList.add('hidden');
   if (G.mi >= MULTS().length) G.mi = 0;
   buildBetButtons(); updateMeters(); setWin(0); msg(idleMsg()); AU.music(id);
   setSpinBtn();
-  layoutGame(); resumeFS(g);
+  layoutGame();
 }
 function idleMsg() { return { bison: '들소 떼를 깨워라! 금화 3개 = 프리게임', dragon: '금색 징 3개 = 다섯 용의 선택!', tycoon: '주사위 3개 = 보드 보너스!' }[G.g.id]; }
 
@@ -560,14 +559,14 @@ function layoutGame() {
   }
   let rTop = top, rH = availH, sideW = 0; const hd = headsEl(), useHd = fev && g.id === 'bison'; hd.style.display = useHd ? 'flex' : 'none';
   if (fev) { // fever: shrink reels so the fever scene shows, big FREE GAMES board on top
-    const ftH = Math.round(portrait ? Math.min(190, Math.max(150, availH * .16)) : Math.max(110, availH * .17));
-    px(ft, 0, 4, SW, top + ftH - 14); ft.style.setProperty('--k', Math.min(1.4, ftH / 150).toFixed(2));
+    const ftH = Math.round(portrait ? Math.min(140, Math.max(112, availH * .11)) : Math.max(84, availH * .11));
+    px(ft, 0, 4, SW, top + ftH - 14); ft.style.setProperty('--k', Math.min(1.3, (top + ftH) / 190).toFixed(2));
     rTop = top + ftH; rH = availH - ftH;
     if (useHd) { // 동물 네 칸: 릴이 더 크게 나오는 쪽(오른쪽/아래)을 고름. 폴드 펼친 화면은 오른쪽
       const asp = (cw * g.cols) / (chh * g.rows), side = Math.min(availW - 250, rH * asp), under = Math.min(availW, (rH - 176) * asp);
       const row = portrait && under > side; hd.classList.toggle('row', row); if (row) rH -= 176; else { sideW = 250; availW -= sideW; }
     }
-    const k = Math.min(.92, rH / (chh * g.rows), (availW * .9) / (cw * g.cols)); cw *= k; chh *= k;
+    const k = Math.min(.98, rH / (chh * g.rows), (availW * .9) / (cw * g.cols)); cw *= k; chh *= k;
   }
   cw = Math.floor(cw); chh = Math.floor(chh);
   const w = cw * g.cols, h = chh * g.rows, rx = (SW - sideW - w) / 2, ry = rTop + (rH - h) / 2;
@@ -581,7 +580,7 @@ function layoutGame() {
 function fsTopEl() {
   let e = $('#fsTop'); if (e) return e;
   e = document.createElement('div'); e.id = 'fsTop';
-  e.innerHTML = `<div class="t">FREE GAMES</div><div class="row"><div class="n" id="ftN">0 / 0</div><div class="x" id="ftX"></div><div class="tw" id="ftW">$0.00</div></div>`;
+  e.innerHTML = `<div class="pl"><div class="lb">FREE GAMES LEFT</div><div class="v" id="ftN">0</div></div><div class="pl tot"><div class="lb">TOTAL WIN</div><div class="v" id="ftW">$0.00</div></div>`;
   $('#reelBox').parentElement.appendChild(e); return e;
 }
 const DCOL = { b_dred: ['#ff3030', 'rgba(200,20,20,.55)'], b_dblue: ['#3a8cff', 'rgba(30,90,220,.55)'], b_dgreen: ['#2ee86a', 'rgba(20,160,70,.55)'], b_dpurple: ['#b44cff', 'rgba(120,30,200,.6)'], b_dyellow: ['#ffd23a', 'rgba(220,160,20,.5)'] };
@@ -620,7 +619,12 @@ function updateMeters() {
   const c = G.fs ? G.fs.cur : cur();
   $('#mCredit').textContent = fmt$(store.bal); $('#mCreditC').textContent = fmtC(store.bal / c.denom) + ' CREDITS';
   $('#mBet').textContent = fmt$(c.bet); $('#mBetC').textContent = fmtC(c.credits) + ' CR × ' + fmtDen(c.denom);
-  if (G.fs && $('#ftN')) { $('#ftN').textContent = `${G.fs.done} / ${G.fs.done + G.fs.left}`; $('#ftX').textContent = $('#mFSsub').textContent; $('#ftW').textContent = 'TOTAL ' + fmt$(G.fs.total); }
+  if (G.fs && $('#ftN')) {
+    const n = $('#ftN'), w = $('#ftW'), nv = String(G.fs.left), wv = fmt$(G.fs.total);
+    const bump = el => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
+    if (n.textContent !== nv) { n.textContent = nv; bump(n); }
+    if (w.textContent !== wv) { w.textContent = wv; bump(w); }
+  }
   if (G.fs) { $('#mFS').textContent = `${G.fs.done} / ${G.fs.done + G.fs.left}`; }
 }
 let winShown = 0;
@@ -629,7 +633,7 @@ function msg(t, flash) { const m = $('#msg'); m.textContent = t; if (flash) { m.
 function toast(t, ms = 1600) { const e = $('#toast'); e.innerHTML = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 function setSpinBtn() {
   const b = $('#bSpin'), t = $('#spinTxt'); b.classList.toggle('stop', G.spinning); b.classList.toggle('free', !!G.fs && !G.spinning);
-  t.textContent = G.spinning ? 'STOP' : G.waiting ? '계속' : G.fs ? 'FREE' : 'SPIN';
+  t.textContent = G.spinning ? 'STOP' : G.fs ? (G.fsHold ? '▶ GO' : 'FREE') : 'SPIN';
 }
 
 // ---------------- reel render loop ----------------
@@ -823,7 +827,7 @@ function headsEl() {
 }
 function buildHeads() {
   herdArt(); const g = G.g;
-  headsEl().innerHTML = g.headSteps.map(([k, a]) => `<div class="hd" data-a="${a}"><div class="flip"><img class="h1" src="${ASSETS[g.sym[a].img]}"><img class="h2" src="${ASSETS.a_bison}"></div><img class="was" src="${ASSETS[g.sym[a].img]}"><div class="pips">${'<i></i>'.repeat(k)}</div><div class="hn"></div></div>`).join('');
+  headsEl().innerHTML = g.headSteps.map(([k, a]) => `<div class="hd" data-a="${a}"><div class="flip"><img class="h1" src="${ASSETS[g.sym[a].img]}"><img class="h2" src="${ASSETS.a_bison}"></div><div class="pips">${'<i></i>'.repeat(k)}</div><div class="hn"></div></div>`).join('');
   updateHeads();
 }
 function updateHeads() {
@@ -831,7 +835,7 @@ function updateHeads() {
   headsEl().querySelectorAll('.hd').forEach((d, i) => {
     const k = G.g.headSteps[i][0], n = Math.min(h, k), done = G.fs.conv.includes(d.dataset.a);
     d.classList.toggle('done', done); d.classList.toggle('next', !done && next); if (!done) next = false;
-    d.querySelectorAll('.pips i').forEach((x, q) => x.classList.toggle('on', q < n)); d.querySelector('.hn').textContent = done ? '들소!' : `${k - n}개 남음`;
+    d.querySelectorAll('.pips i').forEach((x, q) => x.classList.toggle('on', q < n)); d.querySelector('.hn').textContent = `${n}/${k}`;
   });
 }
 function flyHead(c, r, el) { // 릴의 황금 소가 동물 칸으로 날아감
@@ -868,7 +872,7 @@ function openBuy() {
   d.querySelector('#buyGo').onclick = async () => {
     if (d.dataset.done) return;
     if (store.bal + 1e-9 < price) { toast('잔액이 부족해요. 베팅을 낮춰 보세요', 2200); return; }
-    d.dataset.done = 1; G.busy = true; G.hold = false; store.bal = r2(store.bal - price); store.save(); setWin(0); updateMeters(); stopCycle(); G.hl = null; G.glow = null; G.golds = null;
+    d.dataset.done = 1; G.busy = true; store.bal = r2(store.bal - price); store.save(); setWin(0); updateMeters(); stopCycle(); G.hl = null; G.glow = null; G.golds = null;
     await closeOv(d); await afterSpin({ scat: [0, 0, 0], wins: [], extra: {} }, false, c, 0);
   };
 }
@@ -876,8 +880,12 @@ function openBuy() {
 // ---------------- main spin flow ----------------
 async function doSpin() {
   AU.init();
+  // 프리게임 중: 돌 때·당첨 연출·다음 판 대기 중에 누르면 멈추고 쉼, 쉬는 중에 누르면 이어서 자동 진행
+  if (G.fs && (G.spinning || G.busy || G.fsWait)) { G.fsHold = true; msg('일시 정지 · 버튼을 누르면 이어서 돌아요'); setSpinBtn(); }
   if (G.spinning) { slam(); return; }
   if (G.busy) { if (G.skip) G.skip(); return; }
+  if (G.fsWait) return;
+  if (G.fs) G.fsHold = false;
   const g = G.g; const free = !!G.fs;
   let c = free ? G.fs.cur : cur();
   if (!free) {
@@ -885,7 +893,7 @@ async function doSpin() {
     if (store.bal + 1e-9 < c.bet) { toast('잔액이 부족해요<br><small>베팅을 낮추거나 메뉴에서 충전하세요</small>', 2200); setAuto(false); return; }
     store.bal = r2(store.bal - c.bet); store.save(); setWin(0);
   } else { G.fs.left--; G.fs.done++; }
-  G.waiting = false; stopCycle(); G.busy = true; G.spinning = true; G.hl = null; G.glow = null; G.badges = null; G.override = null; G.expandShow = null; G.lineShow = null;
+  stopCycle(); G.busy = true; G.spinning = true; G.hl = null; G.glow = null; G.badges = null; G.override = null; G.expandShow = null; G.lineShow = null;
   setSpinBtn(); updateMeters(); AU.click();
   msg(free ? `FREE GAME ${G.fs.done} / ${G.fs.done + G.fs.left}` : '행운을 빕니다!');
   const { stops, grid, golds } = free ? SLOT.spinGrid(g, true, G.fs.conv) : LOGIC.rollBase(g);
@@ -995,14 +1003,15 @@ async function afterSpin(ev, free, c, win) {
   if (G.fs) {
     updateMeters();
     if (G.fs.left > 0) {
-      saveFS(); if (!G.hold) await sleep(win > 0 ? 900 : 450);
+      if (!G.fsHold) { G.fsWait = true; await sleep(win > 0 ? 900 : 450); G.fsWait = false; }
       if (G.g !== g) return;
-      if (G.hold) { G.hold = false; G.waiting = true; setSpinBtn(); msg(`멈췄어요 · 남은 보너스 ${G.fs.left}회 · 누르면 이어서 돌아요`); return; }
+      if (G.fsHold) { setSpinBtn(); msg('일시 정지 · 버튼을 누르면 이어서 돌아요'); return; }
       doSpin(); return;
     }
+    G.fsHold = false;
     await endFS();
   }
-  G.hold = false; if (autoRefill(minBet(g))) updateMeters();
+  if (autoRefill(minBet(g))) updateMeters();
   setSpinBtn();
   if (G.auto && G.g === g) { await sleep(win > 0 ? 700 : 320); if (G.auto && !G.busy && G.g === g) doSpin(); }
 }
@@ -1066,7 +1075,7 @@ async function startFS(spins, choice, c, note) {
   await ovalBanner(spins, choice);
   if (false) await banner('FREE GAMES', `${spins}회 무료 게임!${choice ? `<br><small style="font-size:30px">${choice.ko} · 와일드 배수 ×${choice.mults.join(' ×')}</small>` : ''}${note ? `<br><small style="font-size:30px">${note}</small>` : ''}`, 3200);
   if (G.g.id === 'dragon') setDragonWild(choice);
-  G.fs = { left: spins, done: 0, total: 0, choice, cur: c, heads: 0, conv: [] }; saveFS(); AU.music(G.g.id + 'Free');
+  G.fs = { left: spins, done: 0, total: 0, choice, cur: c, heads: 0, conv: [] }; AU.music(G.g.id + 'Free');
   $('#mFSsub').textContent = choice ? `${choice.ko} ×${choice.mults.join('/')}` : G.g.id === 'bison' ? '와일드 ×2·×3 곱하기' : '확장 와일드';
   if (G.g.id === 'bison') buildHeads();
   setWin(0); await setFever(true); setSpinBtn();
@@ -1087,7 +1096,7 @@ async function endFS() {
   const d = overlay(`<div class="rays"></div><div class="oval ov-${G.g.id}"><div class="o2">FREE GAMES 완료 · ${fs.done}회</div><div class="o1">TOTAL WIN</div><div class="bwAmt" style="margin:4px 0 0;font-size:96px">${fmt$(fs.total)}</div><div class="o2">베팅의 ${(fs.total / baseBet).toFixed(1)}배</div><div class="o3">터치해서 계속</div></div>`, 'ovalWrap'); if (G.g.id === 'tycoon') AU.say('Well done, tycoon!', .5, .95);
   if (fs.total > 0) { AU.win(3); FX.setFountain(30); setTimeout(() => FX.setFountain(0), 1800); }
   await sleep(400); await waitTap(d, 4000); await closeOv(d);
-  clearFS(G.g.id); G.fs = null; G.hold = G.waiting = false; AU.music(G.g.id); await setFever(false); setDragonWild(null); setWin(fs.total); updateMeters(); setSpinBtn(); msg(idleMsg());
+  G.fs = null; AU.music(G.g.id); await setFever(false); setDragonWild(null); setWin(fs.total); updateMeters(); setSpinBtn(); msg(idleMsg());
 }
 
 // ---- dragon: choice ----
@@ -1204,40 +1213,16 @@ function openDenom() {
   d.onclick = (e) => { const b = e.target.closest('.dchip'); if (b) { G.di = +b.dataset.i; store.setBet(G.g.id, { d: G.di, m: G.mi }); buildBetButtons(); updateMeters(); AU.coin(); } closeOv(d); };
 }
 function openPaytable() {
-  AU.click(); const g = G.g, c = G.fs ? G.fs.cur : cur(), unit = c.denom * c.mult, bet = g.base * unit, ways = g.eval === 'ways', X = n => fmt$(r2(n * bet));
-  const im = s => `<img src="${ASSETS[g.sym[s].img]}">`, nm = s => g.sym[s].name || ({ T: '10', N: '9' }[s] || s);
-  const tb = (head, rows) => `<div class="tw"><table class="ptb"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
-  const pay = (s, n) => { const v = g.sym[s].pay[n] * (g.payScale || 1); return `<b>${fmt$(r2(v * unit))}</b><small>베팅의 ${+(v / g.base).toFixed(2)}배</small>`; };
-  const main = tb(['그림', '이름', '3개 맞으면', '4개 맞으면', '5개 맞으면'], g.paySyms.map(s => [im(s), nm(s), pay(s, 3), pay(s, 4), pay(s, 5)]));
-  const how = ways
-    ? `<ul><li><b>맨 왼쪽 릴부터 이어서</b> 같은 그림이 나오면 당첨이에요. 3개는 1~3번 릴, 4개는 1~4번 릴, 5개는 다섯 릴 전부예요. 위아래 위치는 상관없어요.</li><li>한 릴에 같은 그림이 여러 개면 길이 늘어요. 예) 1번 릴 1개 × 2번 릴 2개 × 3번 릴 1개 = 2길 → 표의 금액 × 2.</li></ul>`
-    : `<ul><li>정해진 <b>20개 줄</b> 위에서 <b>맨 왼쪽 릴부터 이어서</b> 같은 그림이 나오면 당첨이에요. 3개는 1~3번 릴, 4개는 1~4번 릴, 5개는 다섯 릴 전부예요.</li><li>여러 줄이 맞으면 금액을 모두 더해요.</li></ul>`;
-  const sc = n => `<b>${X(g.scatterPay[n])}</b><small>베팅의 ${g.scatterPay[n]}배</small>`, price = r2(bet * g.buyX);
-  const body = {
-    bison: () => `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '와일드(석양). 2·3·4번 릴에만 나와요. 금화를 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 금화. 어느 자리든 3개 이상이면 보너스(프리게임)로 들어가요.']])}
-      <h3>보너스 들어가기</h3>${tb(['금화', '프리게임 횟수', '바로 받는 상금'], [3, 4, 5].map(n => [n + '개', `<b>${g.fsAward[n]}회</b>`, sc(n)]))}
-      <h3>보너스 중에 더 늘어나는 횟수</h3>${tb(['보너스 중 금화', '추가 횟수'], [['2개', `<b>+${g.retrig2}회</b>`], ...[3, 4, 5].map(n => [n + '개', `<b>+${g.fsAward[n]}회</b>`])])}
-      <h3>보너스 와일드 배수</h3><ul><li>보너스에서 나오는 와일드는 <b>항상 ×2 아니면 ×3</b>이에요.</li><li>한 당첨에 와일드가 여러 개면 서로 곱해요. 예) ×2와 ×3 = ×6, 최대 ×3×3×3 = <b>×27</b>.</li></ul>
-      <h3>황금 소 모으기</h3><p>보너스 중에 황금 소가 나오면 옆의 동물 칸이 채워지고, 다 차면 그 동물이 보너스가 끝날 때까지 전부 들소로 나와요.</p>${tb(['모은 황금 소', '들소로 바뀌는 동물'], g.headSteps.map(([k, a]) => [`<b>${k}마리</b>`, `${im(a)} ${nm(a)} → ${im('BI')} 들소`]))}`,
-    dragon: () => `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '용 = 와일드. 2·3·4번 릴에만 나와요. 징과 홍바오를 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 징. 어느 자리든 3개 이상이면 용을 고르고 프리게임으로 들어가요.'], [im('E'), '홍바오. 일반 게임에서 1번과 5번 릴에 같이 나오면 상금을 바로 줘요.']])}
-      <h3>보너스 들어가기</h3>${tb(['징', '바로 받는 상금', '보너스'], [3, 4, 5].map(n => [n + '개', sc(n), '용 고르기 → 프리게임']))}
-      <h3>용마다 다른 횟수와 배수</h3>${tb(['용', '프리게임 횟수', '배수(셋 중 하나)'], g.choices.map(h => [`<img src="${ASSETS[h.img]}"> ${h.ko}`, `<b>${h.spins}회</b>`, `<b>×${h.mults.join(' · ×')}</b>`]))}
-      <ul><li>고른 용이 당첨에 끼면 <b>그 판 전체 당첨금에 배수를 한 번</b> 곱해요. 용이 여러 개여도 한 번만이에요.</li><li>예) 그 판 당첨금 $100에 ×8이면 $800.</li></ul>
-      <h3>보너스 중에 더 늘어나는 횟수</h3>${tb(['보너스 중 징', '추가 횟수'], [['2개', `<b>+${g.retrig2}회</b>`], ['3개 이상', '<b>고른 용의 횟수만큼 다시</b> (예: 적룡이면 +10회)']])}
-      <h3>홍바오 상금</h3>${tb(['당첨', '상금'], g.envPrizes.map(([m]) => [`베팅의 ${m}배`, `<b>${X(m)}</b>`]))}`,
-    tycoon: () => { const q = g.boardScale, V = v => `<b>${X(v * q)}</b>`; return `<h3>특수 그림</h3>${tb(['그림', '하는 일'], [[im('W'), '와일드(금고). 2·3·4·5번 릴에 나와요. 주사위를 뺀 모든 그림을 대신해요.'], [im('S'), '보너스 주사위. 어느 자리든 3개 이상이면 보드 보너스로 들어가요.']])}
-      <h3>보너스 들어가기</h3>${tb(['주사위 그림', '보드에서 굴리는 횟수', '바로 받는 상금'], [3, 4, 5].map(n => [n + '개', `<b>${g.rollsAward[n]}번</b>`, sc(n)]))}
-      <h3>땅 상금</h3>${tb(['땅', '처음 밟으면', '두 번째(집)', '세 번째부터(호텔)'], g.board.filter(x => x.t === 'prop').map(x => [x.n, V(x.v), V(x.v * 2), V(x.v * 3)]))}
-      <h3>다른 칸</h3>${tb(['칸', '받는 것'], [['START 지나가거나 도착', V(g.passStart)], ['현금 칸', V(g.board.find(x => x.t === 'cash').v)], ['FREE 칸', '프리게임 <b>+3회</b>'], ['주차장', '프리게임 <b>+5회</b>'], ['찬스 칸', `넷 중 하나: 주사위 +1번 · 보드 상금 ×2(최대 ×8) · ${V(5)} · 프리게임 +5회`], ['감옥으로', '감옥 칸으로 이동(상금 없음)']])}
-      <h3>보드에서 모은 프리게임</h3><ul><li>보드가 끝나면 모은 횟수만큼 돌려요. 와일드가 나오면 <b>그 릴 전체가 와일드</b>로 덮여요.</li><li>프리게임 중 주사위 그림 2개 = <b>+${g.retrig2}회</b>, 3개 이상 = <b>+${g.retrig3}회</b>.</li></ul>`; },
-  }[g.id]();
-  const buy = { bison: () => `금화 3개로 들어간 것과 똑같이 <b>프리게임 ${g.fsAward[3]}회</b>로 시작해요.`, dragon: () => '바로 <b>용 고르기</b>로 가고, 고른 용의 횟수만큼 프리게임을 돌려요.', tycoon: () => `바로 <b>보드 보너스 ${g.rollsAward[3]}번 굴리기</b>로 가요.` }[g.id]();
-  const d = overlay(`<div class="sheet"><button class="closeX">✕</button><h2>${g.title} · 배당표</h2><p style="text-align:center">지금 베팅 <b>${fmt$(c.bet)}</b> 기준 금액이에요. 베팅을 바꾸면 금액도 같이 바뀌어요.</p>
-   <h3>그림별 당첨금${ways ? ' (한 길당)' : ' (한 줄당)'}</h3>${main}${how}${body}
-   <h3>BONUS 바로 사기</h3>${tb(['가격', '사면 어떻게 되나'], [[`<b>${fmt$(price)}</b><small>베팅의 ${g.buyX}배</small>`, buy]])}<ul><li>보너스 그림이 나오기를 기다리지 않고 돈을 내고 바로 들어가는 거예요.</li><li>보너스 그림으로 바로 받는 상금은 없어요. 낸 돈보다 적게 딸 수도 있어요.</li></ul>
-   <h3>나올 확률 (평균)</h3>${tb(['무엇', '얼마나 자주'], [['보너스 들어가기', `약 <b>${g.odds[0]}판</b>에 한 번`], ['베팅의 10배 이상 따기', `약 <b>${g.odds[1]}판</b>에 한 번`]])}
-   <h3>큰 당첨 이름</h3>${tb(['이름', '당첨금'], [['BIG WIN', 10], ['HUGE WIN', 25], ['MASSIVE WIN', 50], ['STUNNING WIN', 100]].map(([a, m]) => [a, `베팅의 ${m}배 이상 (${X(m)}부터)`]))}
-   <h3>돈</h3><ul><li>게임을 나갔다 와도 돈은 그대로예요. 돈이 떨어지면 바로 $10,000가 채워져요.</li><li>스핀을 누르면 천천히 돌고, STOP을 누르면 바로 멈춰요.</li><li>오토나 보너스 중에 STOP을 누르면 그 판에서 멈추고 더 돌지 않아요. 다시 누르면 이어서 돌아요. 멈춘 채로 로비에 나가도 남은 보너스는 저장돼요.</li></ul></div>`);
+  AU.click(); const g = G.g, c = G.fs ? G.fs.cur : cur(), unit = c.denom * c.mult, baseBet = g.base * unit;
+  const ways = g.eval === 'ways';
+  const rows = g.paySyms.map(s => `<div><img src="${ASSETS[g.sym[s].img]}"><span>${[5, 4, 3].map(n => `${n} - ${fmt$(g.sym[s].pay[n] * (g.payScale || 1) * unit)}`).join('<br>')}</span></div>`).join('');
+  const rules = {
+    bison: `<ul><li>5×4 릴, 1024 WAYS: 왼쪽 릴부터 이어지는 같은 그림이면 줄 위치와 상관없이 당첨. 금액은 WAY당 배당 × WAY 수.</li><li>WILD(석양)는 2·3·4번 릴에만 나오고 BONUS를 뺀 모든 그림을 대신해요.</li><li>BONUS 금화 3/4/5개 = 프리게임 8/15/20회 + 베팅의 2/10/20배.</li><li>프리게임 중 WILD는 ×2 또는 ×3 배수가 붙고, 한 WAY에 WILD가 여러 개면 배수끼리 곱해져요 (×3×3 = ×9).</li><li>프리게임 중 금화 2개 = +${g.retrig2}회, 3개 이상 = 다시 8/15/20회 추가.</li><li>프리게임 중 황금 소를 모으면 4마리 독수리, 7마리 퓨마, 13마리 늑대, 15마리 엘크가 들소로 바뀌어요. 와일드는 항상 ×2 또는 ×3이에요.</li></ul>`,
+    dragon: `<ul><li>5×3 릴, 243 WAYS.</li><li>용이 만능 그림이에요. 2·3·4번 릴에만 나오고 BONUS·홍바오를 뺀 모든 그림을 대신해요.</li><li>BONUS 징 3개 이상 = 베팅의 2/10/50배 + 다섯 용 중 하나를 골라 프리게임.</li><li>황룡 25회 ×2/3/5 · 청룡 15회 ×3/5/8 · 적룡 10회 ×5/8/10 · 녹룡 8회 ×8/10/15 · 자룡 5회 ×10/15/30. 프리게임에서는 고른 색깔의 용이 나오고, 그 용이 당첨에 끼면 그 판 전체 당첨금에 배수를 한 번 곱해요(용이 여러 개여도 한 번만).</li><li>프리게임 중 징 2개 = +${g.retrig2}회, 3개 = 고른 횟수만큼 다시 추가.</li><li>홍바오 보너스: 일반 게임에서 1번과 5번 릴에 홍바오가 동시에 나오면 베팅의 2~50배 즉시 지급.</li></ul>`,
+    tycoon: `<ul><li>5×3 릴, 20 LINES. 금액은 라인 베팅(${fmt$(unit)}) × 배당.</li><li>WILD(금고)는 2~5번 릴에 나와요.</li><li>BONUS 주사위 3/4/5개 = 베팅의 2/5/20배 + 보드 보너스 주사위 4/5/6회.</li><li>보드: 땅을 밟으면 상금, 같은 땅을 다시 밟으면 집(2배)→호텔(3배). START 통과 +5배, 찬스 칸은 주사위+1 / 배수×2 / 상금 / 프리게임+5.</li><li>FREE 칸에서 모은 프리게임은 보드가 끝나면 진행되고, 이때 WILD가 나오면 릴 전체가 WILD로 확장돼요. 프리게임 중 주사위 2개 = +${g.retrig2}회, 3개 이상 = +${g.retrig3}회.</li></ul>`,
+  }[g.id];
+  const d = overlay(`<div class="sheet"><button class="closeX">✕</button><h2>${g.title} · 배당표</h2><p style="text-align:center">현재 베팅 ${fmt$(c.bet)} (${fmtC(c.credits)} 크레딧 × ${fmtDen(c.denom)}) 기준${ways ? ' · WAY당 금액' : ' · 라인당 금액'}</p>
+   <div class="pt">${rows}</div><h3>규칙</h3>${rules}<h3>당첨 연출</h3><p>베팅의 10배 이상 BIG WIN · 25배 MEGA WIN · 50배 EPIC WIN · 100배 LEGENDARY</p></div>`);
   d.querySelector('.closeX').onclick = () => closeOv(d);
 }
 function openMenu() {
@@ -1254,27 +1239,7 @@ function openMenu() {
   d.querySelector('#mFull').onclick = () => { goFull(); closeOv(d); };
   d.querySelector('#mReset').onclick = () => { if (G.busy || G.fs) { toast('게임이 끝난 뒤에 할 수 있어요'); return; } store.bal = START; store.save(); updateMeters(); setWin(0); toast('잔액 $10,000'); closeOv(d); };
 }
-// STOP: 돌고 있으면 바로 멈추고, 오토·보너스도 거기서 멈춤(다시 누를 때까지 안 돎)
-function tapSpin() {
-  if (G.spinning) { if (G.auto) setAuto(false); if (G.fs) G.hold = true; slam(); return; }
-  if (G.auto && !G.waiting) { setAuto(false); if (G.fs) G.hold = true; if (G.busy) { if (G.skip) G.skip(); } return; }
-  if (!G.busy && G.fs && !G.waiting) { G.hold = true; return; } // 보너스 다음 판을 기다리는 짧은 사이
-  doSpin();
-}
-// 진행 중인 보너스 저장: 멈추고 나가거나 앱을 꺼도 다음에 이어서
-function saveFS() { const f = G.fs; try { localStorage.setItem('gs_fs_' + G.g.id, JSON.stringify({ left: f.left, done: f.done, total: f.total, choice: f.choice ? f.choice.key : null, cur: f.cur, heads: f.heads, conv: f.conv })); } catch (e) { } }
-function clearFS(id) { try { localStorage.removeItem('gs_fs_' + id); } catch (e) { } }
-async function resumeFS(g) {
-  let s = null; try { s = JSON.parse(localStorage.getItem('gs_fs_' + g.id)); } catch (e) { }
-  if (!s || !(s.left > 0) || !s.cur || !(s.cur.bet > 0)) return;
-  const choice = s.choice ? g.choices.find(x => x.key === s.choice) : null; if (g.id === 'dragon' && !choice) return;
-  G.busy = true; if (g.id === 'dragon') setDragonWild(choice);
-  G.fs = { left: s.left, done: s.done, total: s.total, choice, cur: s.cur, heads: s.heads || 0, conv: s.conv || [] }; AU.music(g.id + 'Free');
-  $('#mFSsub').textContent = choice ? `${choice.ko} ×${choice.mults.join('/')}` : g.id === 'bison' ? '와일드 ×2·×3 곱하기' : '확장 와일드';
-  if (g.id === 'bison') buildHeads();
-  setWin(s.total); await setFever(true); G.busy = false; G.waiting = true; setSpinBtn(); msg(`하던 보너스가 ${s.left}회 남았어요 · 누르면 이어서 돌아요`);
-}
-function setAuto(on) { G.auto = on; $('#bAuto').innerHTML = on ? 'STOP<small>자동 멈춤</small>' : 'AUTO<small>자동</small>'; $('#bAuto').classList.toggle('on', on); if (on && !G.busy) doSpin(); }
+function setAuto(on) { G.auto = on; $('#bAuto').classList.toggle('on', on); if (on && !G.busy) doSpin(); }
 
 // ---------------- fullscreen ----------------
 function goFull() {
@@ -1286,15 +1251,15 @@ function goFull() {
 }
 
 // ---------------- wiring ----------------
-$('#bSpin').addEventListener('pointerdown', e => { e.preventDefault(); tapSpin(); });
-$('#bAuto').onclick = () => { AU.click(); const off = G.auto; setAuto(!G.auto); if (off && G.fs) G.hold = true; if (off && G.spinning) slam(); };
+$('#bSpin').addEventListener('pointerdown', e => { e.preventDefault(); doSpin(); });
+$('#bAuto').onclick = () => { AU.click(); setAuto(!G.auto); };
 $('#bDenom').onclick = openDenom;
 $('#bBuy').onclick = openBuy;
 $('#bInfo').onclick = openPaytable;
 $('#bMenu').onclick = openMenu;
-$('#bLobby').onclick = () => { if (G.busy || (G.fs && !G.waiting)) { toast('STOP으로 멈춘 뒤에 로비로 갈 수 있어요'); return; } AU.click(); setAuto(false); showLobby(); };
+$('#bLobby').onclick = () => { if (G.busy || G.fs) { toast('게임이 끝난 뒤에 로비로 갈 수 있어요'); return; } AU.click(); setAuto(false); showLobby(); };
 $('#fsBtn').onclick = goFull;
-addEventListener('keydown', e => { if (e.code === 'Space' && G.g && !$('#game').classList.contains('hidden') && !$('#overlay').children.length) { e.preventDefault(); tapSpin(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && G.g && !$('#game').classList.contains('hidden') && !$('#overlay').children.length) { e.preventDefault(); doSpin(); } });
 addEventListener('resize', () => setTimeout(fit, 60));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { AU.spinEnd(); AU.suspend(true); } else AU.suspend(false); });
 
